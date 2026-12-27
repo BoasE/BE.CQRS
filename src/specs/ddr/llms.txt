@@ -1,0 +1,7 @@
+# BE.CQRS DDR
+> Authors can find DDR records and writing rules here.
+
+- [Soul](../soul.project.md)
+- [Index](README.md)
+- [Authoring](../soul.ddr.md)
+- [Expanded routes](llms-full.txt)

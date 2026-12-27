@@ -1,0 +1,18 @@
+# BE.CQRS specs
+> Contributors can choose a record family or product brief here.
+
+- [Soul](soul.project.md)
+- [Index](README.md)
+- [Product planning](PRD.md)
+- [Architecture Decision Records](adr/llms-full.txt)
+- [Feature Definition Records](fdr/llms-full.txt)
+- [Domain Definition Records](ddr/llms-full.txt)
+- [Issue Definition Records](idr/llms-full.txt)
+- [Context](soul.project.context.md)
+- [Governance](soul.project.governance.md)
+- [Behavior](soul.project.behavior.md)
+- [Tooling](soul.project.tooling.md)
+- [Glossary](soul.glossary.md)
+- [Memory](soul.memory.md) for prior lessons or memory work
+- [Daily Log pattern](daily-logs/dailylog.pattern.md)
+- [Record guide](guides/records.html)

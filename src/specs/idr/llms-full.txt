@@ -1,0 +1,10 @@
+# BE.CQRS IDR
+> Authors can check IDR status and follow record sources here.
+
+- [Soul](../soul.project.md)
+- [Index](README.md)
+- [Authoring](../soul.idr.md)
+- [Template](../../.beai/blueprint/llm-setup/templates/records/IDR-template.md)
+- [Daily Logs](../../DAILYLOG.md)
+- [IDR-001 — Domain dependency overlap](IDR-001-domain-dependency.md) · open
+- [IDR-002 — Embedded sample event secret](IDR-002-sample-event-secret.md) · draft

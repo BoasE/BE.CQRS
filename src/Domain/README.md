@@ -1,4 +1,7 @@
+Developers can start here to explore the technology-independent domain object repository.
+
 # Domain
 
-Here you can find all about technology agnostic stuff related to the domain object repository pattern.
-
+[IDomainObjectRepository](Domain/IDomainObjectRepository.cs) defines the contract.
+[DomainObjectRepositoryBase](Domain/DomainObjectRepositoryBase.cs) handles shared behavior.
+See [Data](../Data/README.md) for storage-specific implementations.

@@ -1,0 +1,7 @@
+# BE.CQRS IDR
+> Authors can find IDR records and writing rules here.
+
+- [Soul](../soul.project.md)
+- [Index](README.md)
+- [Authoring](../soul.idr.md)
+- [Expanded routes](llms-full.txt)
