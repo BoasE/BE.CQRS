@@ -1,0 +1,10 @@
+# BE.CQRS
+> Agents: use this index and the soul to choose only task-relevant documents.
+
+- [Soul](specs/soul.project.md): task-based reading routes; do not follow every link.
+- [Glossary](specs/soul.glossary.md): read once per chat after the soul index.
+- [Language pattern](.beai/blueprint/library/language/language.pattern.md): STE80 and glossary maintenance.
+- [Specs](specs/llms.txt): project records and scoped guidance.
+- [Expanded index](llms-full.txt): further routes when this index is insufficient.
+- [Memory](specs/soul.memory.md): prior lessons when relevant; required for memory work.
+- [Daily Logs](DAILYLOG.md): knowledge-write history.

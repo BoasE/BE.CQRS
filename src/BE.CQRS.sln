@@ -37,6 +37,85 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DiTests", "Di\DiTests\DiTes
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WebApplication", "WebApplication\WebApplication.csproj", "{CAD314F2-345B-4681-B3BC-4D273D90753F}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "specs", "specs", "{6BABF5A0-4DC8-456E-962C-3BFC736AC485}"
+	ProjectSection(SolutionItems) = preProject
+		specs\PRD.md = specs\PRD.md
+		specs\README.md = specs\README.md
+		specs\dotnet-technical-glossary.md = specs\dotnet-technical-glossary.md
+		specs\llms-full.txt = specs\llms-full.txt
+		specs\llms.txt = specs\llms.txt
+		specs\soul.adr.md = specs\soul.adr.md
+		specs\soul.ddr.md = specs\soul.ddr.md
+		specs\soul.fdr.md = specs\soul.fdr.md
+		specs\soul.glossary.md = specs\soul.glossary.md
+		specs\soul.idr.md = specs\soul.idr.md
+		specs\soul.memory.md = specs\soul.memory.md
+		specs\soul.project.behavior.md = specs\soul.project.behavior.md
+		specs\soul.project.context.md = specs\soul.project.context.md
+		specs\soul.project.governance.md = specs\soul.project.governance.md
+		specs\soul.project.md = specs\soul.project.md
+		specs\soul.project.tooling.md = specs\soul.project.tooling.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "adr", "adr", "{D73FCEE0-A049-4FFA-A2AA-29A21BF8E6C8}"
+	ProjectSection(SolutionItems) = preProject
+		specs\adr\ADR-001-knowledge-authoring.md = specs\adr\ADR-001-knowledge-authoring.md
+		specs\adr\ADR-002-shared-soul.md = specs\adr\ADR-002-shared-soul.md
+		specs\adr\ADR-003-records-and-constraints.md = specs\adr\ADR-003-records-and-constraints.md
+		specs\adr\ADR-005-dependency-boundaries.md = specs\adr\ADR-005-dependency-boundaries.md
+		specs\adr\ADR-006-boundary-models.md = specs\adr\ADR-006-boundary-models.md
+		specs\adr\ADR-009-csharp-conventions.md = specs\adr\ADR-009-csharp-conventions.md
+		specs\adr\ADR-010-testing-and-evidence.md = specs\adr\ADR-010-testing-and-evidence.md
+		specs\adr\ADR-011-solution-organization.md = specs\adr\ADR-011-solution-organization.md
+		specs\adr\ADR-015-mongodb-boundary.md = specs\adr\ADR-015-mongodb-boundary.md
+		specs\adr\ADR-019-event-sourcing-review.md = specs\adr\ADR-019-event-sourcing-review.md
+		specs\adr\ADR-041-domain-and-gateway-projects.md = specs\adr\ADR-041-domain-and-gateway-projects.md
+		specs\adr\ADR-042-runtime-bootstrap.md = specs\adr\ADR-042-runtime-bootstrap.md
+		specs\adr\README.md = specs\adr\README.md
+		specs\adr\llms-full.txt = specs\adr\llms-full.txt
+		specs\adr\llms.txt = specs\adr\llms.txt
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "daily-logs", "daily-logs", "{CDF48DA1-D241-4C48-AF51-6BF80B41B8DF}"
+	ProjectSection(SolutionItems) = preProject
+		specs\daily-logs\2026-12-27.md = specs\daily-logs\2026-12-27.md
+		specs\daily-logs\dailylog.pattern.md = specs\daily-logs\dailylog.pattern.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "ddr", "ddr", "{582FABB5-EE72-4741-931D-327E6809BB15}"
+	ProjectSection(SolutionItems) = preProject
+		specs\ddr\README.md = specs\ddr\README.md
+		specs\ddr\llms-full.txt = specs\ddr\llms-full.txt
+		specs\ddr\llms.txt = specs\ddr\llms.txt
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "fdr", "fdr", "{A42AEB4A-2A37-4B90-8C77-1ED846181931}"
+	ProjectSection(SolutionItems) = preProject
+		specs\fdr\README.md = specs\fdr\README.md
+		specs\fdr\llms-full.txt = specs\fdr\llms-full.txt
+		specs\fdr\llms.txt = specs\fdr\llms.txt
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "guides", "guides", "{BCCF75E5-1F60-4CE1-B563-117C2EC437EF}"
+	ProjectSection(SolutionItems) = preProject
+		specs\guides\kiro.html = specs\guides\kiro.html
+		specs\guides\records.html = specs\guides\records.html
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "idr", "idr", "{58AB99B3-F6EF-4409-91CD-21A18EA24AC2}"
+	ProjectSection(SolutionItems) = preProject
+		specs\idr\IDR-001-domain-dependency.md = specs\idr\IDR-001-domain-dependency.md
+		specs\idr\IDR-002-sample-event-secret.md = specs\idr\IDR-002-sample-event-secret.md
+		specs\idr\README.md = specs\idr\README.md
+		specs\idr\llms-full.txt = specs\idr\llms-full.txt
+		specs\idr\llms.txt = specs\idr\llms.txt
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "work", "work", "{4627F998-EEDF-44B8-AE6B-4506DE7500E3}"
+	ProjectSection(SolutionItems) = preProject
+		specs\work\ai-migration-plan.md = specs\work\ai-migration-plan.md
+	EndProjectSection
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -196,6 +275,13 @@ Global
 		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
+		{D73FCEE0-A049-4FFA-A2AA-29A21BF8E6C8} = {6BABF5A0-4DC8-456E-962C-3BFC736AC485}
+		{CDF48DA1-D241-4C48-AF51-6BF80B41B8DF} = {6BABF5A0-4DC8-456E-962C-3BFC736AC485}
+		{582FABB5-EE72-4741-931D-327E6809BB15} = {6BABF5A0-4DC8-456E-962C-3BFC736AC485}
+		{A42AEB4A-2A37-4B90-8C77-1ED846181931} = {6BABF5A0-4DC8-456E-962C-3BFC736AC485}
+		{BCCF75E5-1F60-4CE1-B563-117C2EC437EF} = {6BABF5A0-4DC8-456E-962C-3BFC736AC485}
+		{58AB99B3-F6EF-4409-91CD-21A18EA24AC2} = {6BABF5A0-4DC8-456E-962C-3BFC736AC485}
+		{4627F998-EEDF-44B8-AE6B-4506DE7500E3} = {6BABF5A0-4DC8-456E-962C-3BFC736AC485}
 		{826FCCA2-4963-46E9-AA7A-DB611BF40E15} = {65A94F68-957C-4363-96EC-0B1484393C66}
 		{12FE8E39-FD72-4CD9-852F-5FA4927B1A12} = {717666DF-E5F5-45AE-9F5C-504C0D1A008F}
 		{8C72B6AC-6CCC-4EA9-AE23-88EEF5C92498} = {717666DF-E5F5-45AE-9F5C-504C0D1A008F}

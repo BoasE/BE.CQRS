@@ -1,0 +1,11 @@
+# BE.CQRS specs
+> Contributors can choose a record family or product brief here.
+
+- [Soul](soul.project.md)
+- [Index](README.md)
+- [Product planning](PRD.md)
+- [Architecture Decision Records](adr/llms.txt)
+- [Feature Definition Records](fdr/llms.txt)
+- [Domain Definition Records](ddr/llms.txt)
+- [Issue Definition Records](idr/llms.txt)
+- [Expanded routes](llms-full.txt)

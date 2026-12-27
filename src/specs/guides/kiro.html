@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Your first session in Kiro · BE.AI</title>
+    <style>
+        :root {
+            color-scheme: light;
+            --ink: #201b2b;
+            --muted: #52495e;
+            --accent: #6144a5;
+            --paper: #fbfaf7;
+            --line: #dbd6dd
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        body {
+            margin: 0;
+            background: var(--paper);
+            color: var(--ink);
+            font: 16px/1.6 "Inter", system-ui, sans-serif
+        }
+
+        main {
+            width: min(980px, 100%);
+            margin: auto;
+            padding: 36px 24px 64px
+        }
+
+        header {
+            border-top: 5px solid var(--ink);
+            padding: 24px 0
+        }
+
+        h1, h2, h3, p {
+            margin: 0 0 .65em
+        }
+
+        h1 {
+            font: 600 clamp(2.5rem, 7vw, 4.6rem)/1.04 "Spectral", Georgia, serif;
+            letter-spacing: -.045em;
+            max-width: 16ch
+        }
+
+        header p {
+            max-width: 64ch;
+            color: var(--muted)
+        }
+
+        nav {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 20px 0
+        }
+
+        a {
+            color: var(--accent);
+            text-underline-offset: 3px
+        }
+
+        nav a {
+            border: 1px solid var(--line);
+            border-radius: 24px;
+            padding: 5px 13px;
+            text-decoration: none
+        }
+
+        a:focus-visible, summary:focus-visible {
+            outline: 3px solid var(--accent);
+            outline-offset: 3px
+        }
+
+        section {
+            border-top: 1px solid var(--line);
+            padding: 26px 0;
+            scroll-margin-top: 12px
+        }
+
+        .step {
+            display: grid;
+            grid-template-columns:1.13fr 1fr;
+            gap: 30px;
+            align-items: center
+        }
+
+        h2 {
+            font-size: clamp(1.35rem, 3vw, 1.8rem);
+            line-height: 1.2
+        }
+
+        h3 {
+            font-size: 1.05rem
+        }
+
+        code, kbd, pre {
+            font: .9em/1.6 "IBM Plex Mono", Consolas, monospace
+        }
+
+        code {
+            overflow-wrap: anywhere
+        }
+
+        figure {
+            margin: 0
+        }
+
+        .panel {
+            padding: 18px 22px;
+            background: #282135;
+            color: #faf8ff;
+            border-radius: 12px;
+            box-shadow: 0 4px 0 #d9cfe6
+        }
+
+        .bar {
+            font-size: .77rem;
+            letter-spacing: .07em;
+            color: #e5cfff;
+            border-bottom: 1px solid #675a77;
+            padding-bottom: 8px;
+            margin-bottom: 12px
+        }
+
+        pre {
+            margin: 0;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere
+        }
+
+        .active {
+            color: #ebcfff;
+            font-weight: bold
+        }
+
+        figcaption {
+            font-size: .83rem;
+            color: var(--muted);
+            margin: 7px 4px
+        }
+
+        .prompt {
+            margin: 12px 0;
+            padding: 13px 15px;
+            border-left: 3px solid var(--accent);
+            background: #f0ebf6
+        }
+
+        details {
+            border-bottom: 1px solid var(--line);
+            padding: 12px 0
+        }
+
+        summary {
+            cursor: pointer;
+            font-weight: 650
+        }
+
+        details p {
+            margin: 10px 0 0;
+            max-width: 80ch
+        }
+
+        footer {
+            margin-top: 22px;
+            font-size: .92rem
+        }
+
+        @media (max-width: 680px) {
+            main {
+                padding: 20px 16px 40px
+            }
+
+            .step {
+                grid-template-columns:1fr;
+                gap: 8px
+            }
+        }
+    </style>
+</head>
+<body>
+<main>
+    <header><h1>Your first session in Kiro</h1>
+        <p>Open the BE.CQRS <code>src</code> folder. See the <a href="../../.beai/setup.md">setup ledger</a> for enabled
+            workflows. This adoption includes no team roles. Use the first two steps to check project guidance. Continue
+            to skills or a named role if you selected either during setup.</p>
+        <nav aria-label="Walkthrough"><a href="#open">Open the project</a><a href="#check">Check guidance</a><a
+                href="#skill">Try a skill</a><a href="#role">Use a role</a><a href="#help">Troubleshoot</a></nav>
+    </header>
+
+    <section class="step" id="open">
+        <div><h2>1. Open the target folder</h2>
+            <p>In Kiro IDE, choose <strong>File → Open Folder…</strong> and select your project root. Find <code>AGENTS.md</code>
+                in Explorer. Open <code>.beai/setup.md</code> to see which instructions, skills and roles setup
+                recorded.</p>
+            <p>Open the Kiro chat panel and start a fresh session with <strong>Default</strong>.</p></div>
+        <figure>
+            <div class="panel">
+                <div class="bar">Explorer · example target</div>
+                <pre>my-project/
+├─ <b class="active">AGENTS.md</b>
+├─ .beai/
+│  └─ setup.md
+└─ …</pre>
+            </div>
+            <figcaption>The target is the working repository. The extracted ZIP’s payload is the guidance source.
+            </figcaption>
+        </figure>
+    </section>
+
+    <section class="step" id="check">
+        <div><h2>2. Check one project rule</h2>
+            <p>Kiro reads the root <code>AGENTS.md</code> as steering. Send this in chat:</p>
+            <blockquote class="prompt">Which file owns our project guidance? Give its relative path, one rule it
+                contains, and an example of when you would use that rule. Keep the files unchanged.
+            </blockquote>
+            <p>Open the cited file in Explorer. Check that the rule exists and the example fits. You can now give Kiro a
+                project task.</p></div>
+        <figure>
+            <div class="panel">
+                <div class="bar">How Kiro finds a rule</div>
+                <pre><b class="active">AGENTS.md</b>
+  ↓
+Project index or existing handbook
+  ↓
+Behavior for this task</pre>
+            </div>
+            <figcaption>Full adoption usually routes through llms.txt and the chosen soul. Awareness-only setup can
+                point to an existing handbook.
+            </figcaption>
+        </figure>
+    </section>
+
+    <section class="step" id="skill">
+        <div><h2>3. Try a selected skill</h2>
+            <p>In the Kiro panel, open <strong>Agent Steering &amp; Skills</strong>. Compare the workspace skills with
+                your setup ledger. In chat, type <kbd>/</kbd> and select an installed skill by name.</p>
+            <p>If you chose <code>adr-create</code>, try the example shown here. Check that Kiro follows your project’s
+                ADR workflow. If you selected zero skills, continue using Default chat.</p></div>
+        <figure>
+            <div class="panel">
+                <div class="bar">Default chat · example input</div>
+                <pre><b class="active">/adr-create</b> Show the questions you need before drafting an ADR for our cache choice. Keep the draft in chat.</pre>
+            </div>
+            <figcaption>Use a name shown in your own slash menu.</figcaption>
+        </figure>
+    </section>
+
+    <section class="step" id="role">
+        <div><h2>4. Switch to a named role</h2>
+            <p>If you enabled a named Kiro agent, click the agent name in the bottom bar of chat. Under <strong>Workspace</strong>,
+                choose the role recorded in your setup ledger.</p>
+            <p>Use a real ticket or the example from the role interview. Compare the reply with the role profile before
+                assigning the work.</p></div>
+        <figure>
+            <div class="panel">
+                <div class="bar">Agent picker · example selection</div>
+                <pre>Default ▾
+  Workspace
+    <b class="active">Reviewer</b></pre>
+            </div>
+            <figcaption>First prompt: “For this ticket, which decision belongs to you, what will you check, and who
+                receives the handoff?”
+            </figcaption>
+        </figure>
+    </section>
+
+    <section id="help"><h2>If something is missing</h2>
+        <details>
+            <summary>Kiro cites the wrong guidance</summary>
+            <p>Confirm the folder open in Explorer contains the target’s AGENTS.md. Follow its links and compare the
+                paths with .beai/setup.md. After correcting a stale route, start a fresh chat and repeat the rule
+                check.</p></details>
+        <details>
+            <summary>A skill is missing from the slash menu</summary>
+            <p>Check that you selected the skill during adoption. In Kiro IDE, look for <code>.kiro/skills/&lt;name&gt;/SKILL.md</code>
+                with a name and description. A CLI-only adapter under <code>.agents/skills/</code> can need a Kiro IDE
+                adapter. If the skill appears under Default but disappears for a role, check that role’s explicit <code>skill://</code>
+                resources.</p></details>
+        <details>
+            <summary>The Workspace picker has no team role</summary>
+            <p>Team setup can install the member-creation workflow before you define a role. If you selected that skill,
+                invoke <code>/create-agentic-team-member</code>, complete the role interview and select the named Kiro
+                agent. For an existing role, check the selected configuration under <code>.kiro/agents/</code> and its
+                prompt path, then reopen the picker.</p></details>
+    </section>
+    <footer>Official Kiro documentation · <a href="https://kiro.dev/docs/ide/chat/">IDE chat and agent picker</a> · <a
+            href="https://kiro.dev/docs/steering/">Steering</a> · <a href="https://kiro.dev/docs/skills/">Skills</a> ·
+        <a href="https://kiro.dev/docs/custom-agents/configuration-reference/">Agent configuration</a></footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,690 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="description"
+          content="A practical guide to choosing, writing and connecting ADR, FDR, DDR and IDR records.">
+    <title>Record guide | Project specifications</title>
+    <style>
+        :root {
+            color-scheme: light;
+            --ink: #17243a;
+            --muted: #52627a;
+            --line: #dbe3ec;
+            --paper: #fff;
+            --canvas: #f3f6fa;
+            --navy: #203557;
+            --blue: #2857a4;
+            --teal: #176b61;
+            --violet: #6546a2;
+            --orange: #96501b;
+            --focus: #f0a94b;
+            --radius: 16px;
+            --mono: ui-monospace, "Cascadia Code", Consolas, monospace
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        html {
+            scroll-behavior: smooth
+        }
+
+        body {
+            margin: 0;
+            background: var(--canvas);
+            color: var(--ink);
+            font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif
+        }
+
+        a {
+            color: #174c95;
+            text-decoration-thickness: 1px;
+            text-underline-offset: 3px
+        }
+
+        a:hover {
+            color: #102f60
+        }
+
+        a:focus-visible, summary:focus-visible {
+            outline: 3px solid var(--focus);
+            outline-offset: 3px;
+            border-radius: 4px
+        }
+
+        .skip {
+            position: absolute;
+            left: 12px;
+            top: -60px;
+            z-index: 5;
+            background: var(--paper);
+            padding: 10px 14px
+        }
+
+        .skip:focus {
+            top: 12px
+        }
+
+        .wrap {
+            max-width: 1120px;
+            margin: auto;
+            padding: 0 24px
+        }
+
+        header {
+            background: var(--navy);
+            color: #fff;
+            padding: 56px 0 42px
+        }
+
+        .eyebrow {
+            margin: 0 0 12px;
+            color: #c6d6f1;
+            font-size: .78rem;
+            font-weight: 750;
+            letter-spacing: .13em;
+            text-transform: uppercase
+        }
+
+        h1 {
+            max-width: 800px;
+            margin: 0;
+            font-size: clamp(2.2rem, 5vw, 3.8rem);
+            line-height: 1.08;
+            letter-spacing: -.04em
+        }
+
+        .lede {
+            max-width: 700px;
+            margin: 18px 0 0;
+            color: #e2eaf5;
+            font-size: 1.12rem
+        }
+
+        .toplink {
+            display: inline-block;
+            margin-top: 18px;
+            color: #e1edff
+        }
+
+        .jump {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 30px
+        }
+
+        .jump a {
+            border: 1px solid #7184a1;
+            border-radius: 999px;
+            color: #fff;
+            padding: 7px 13px;
+            text-decoration: none;
+            font-size: .9rem
+        }
+
+        .jump a:hover {
+            background: #324a70
+        }
+
+        main {
+            padding: 42px 0 64px
+        }
+
+        section {
+            scroll-margin-top: 18px;
+            margin: 0 0 42px
+        }
+
+        .section-head {
+            display: flex;
+            align-items: end;
+            justify-content: space-between;
+            gap: 20px;
+            margin-bottom: 16px
+        }
+
+        h2 {
+            margin: 0;
+            font-size: clamp(1.45rem, 3vw, 2rem);
+            line-height: 1.2;
+            letter-spacing: -.025em
+        }
+
+        .section-head p {
+            max-width: 490px;
+            margin: 0;
+            color: var(--muted)
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns:repeat(4, minmax(0, 1fr));
+            gap: 14px
+        }
+
+        .card {
+            background: var(--paper);
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            padding: 20px;
+            box-shadow: 0 5px 18px #17243a0a
+        }
+
+        .card h3 {
+            margin: 8px 0;
+            font-size: 1.1rem
+        }
+
+        .card p {
+            margin: 8px 0;
+            color: var(--muted)
+        }
+
+        .type {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: .78rem;
+            font-weight: 800;
+            letter-spacing: .08em;
+            text-transform: uppercase
+        }
+
+        .dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: currentColor
+        }
+
+        .adr {
+            color: var(--blue)
+        }
+
+        .fdr {
+            color: var(--teal)
+        }
+
+        .ddr {
+            color: var(--violet)
+        }
+
+        .idr {
+            color: var(--orange)
+        }
+
+        .rule {
+            display: block;
+            color: var(--ink);
+            font-weight: 650
+        }
+
+        .subtle {
+            font-size: .88rem
+        }
+
+        .card-link {
+            display: inline-block;
+            margin-top: 8px;
+            font-size: .9rem;
+            font-weight: 650
+        }
+
+        .example {
+            background: #eaf0f8;
+            border: 1px solid #d5dfec;
+            border-radius: 20px;
+            padding: 24px
+        }
+
+        .example-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            margin-bottom: 16px
+        }
+
+        .tag {
+            display: inline-block;
+            border: 1px solid #aebbd0;
+            border-radius: 999px;
+            padding: 4px 10px;
+            color: #344760;
+            font-size: .78rem;
+            font-weight: 700
+        }
+
+        .example-grid {
+            display: grid;
+            grid-template-columns:repeat(2, minmax(0, 1fr));
+            gap: 12px
+        }
+
+        .example .card {
+            padding: 17px
+        }
+
+        .example .card h3 {
+            margin: 7px 0
+        }
+
+        .quote {
+            border-left: 3px solid #9aacc5;
+            padding-left: 12px;
+            color: #344760
+        }
+
+        .flow {
+            display: flex;
+            align-items: stretch;
+            gap: 10px;
+            margin: 16px 0 0
+        }
+
+        .flow a {
+            flex: 1;
+            background: #fff;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            padding: 12px;
+            color: var(--ink);
+            text-decoration: none
+        }
+
+        .flow a:hover {
+            border-color: #7893ba
+        }
+
+        .flow b {
+            display: block
+        }
+
+        .flow span {
+            color: var(--muted);
+            font-size: .88rem
+        }
+
+        .flow-arrow {
+            align-self: center;
+            color: #6b7c93;
+            font-weight: 800
+        }
+
+        .steps {
+            display: grid;
+            grid-template-columns:repeat(4, minmax(0, 1fr));
+            gap: 12px;
+            counter-reset: step
+        }
+
+        .step {
+            background: var(--paper);
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            padding: 18px;
+            counter-increment: step
+        }
+
+        .step:before {
+            content: "0" counter(step);
+            display: block;
+            color: var(--blue);
+            font: 750 .82rem var(--mono);
+            letter-spacing: .08em
+        }
+
+        .step h3 {
+            margin: 8px 0
+        }
+
+        .step p {
+            margin: 0;
+            color: var(--muted)
+        }
+
+        .refs {
+            display: grid;
+            grid-template-columns:1fr 1fr;
+            gap: 14px
+        }
+
+        .refbox {
+            background: var(--paper);
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            padding: 20px
+        }
+
+        .refbox h3 {
+            margin: 0 0 10px
+        }
+
+        .refbox ul {
+            margin: 0;
+            padding-left: 20px
+        }
+
+        .refbox li + li {
+            margin-top: 7px
+        }
+
+        .candidate {
+            color: #6b4b1f
+        }
+
+        .note {
+            margin-top: 16px;
+            background: #fff7e9;
+            border-left: 4px solid #c78028;
+            padding: 13px 16px;
+            color: #543a1c
+        }
+
+        .footer {
+            border-top: 1px solid var(--line);
+            padding-top: 20px;
+            color: var(--muted);
+            font-size: .9rem
+        }
+
+        .footer p {
+            margin: 4px 0
+        }
+
+        .mono {
+            font-family: var(--mono);
+            font-size: .9em
+        }
+
+        @media (max-width: 850px) {
+            .grid {
+                grid-template-columns:repeat(2, minmax(0, 1fr))
+            }
+
+            .steps {
+                grid-template-columns:repeat(2, minmax(0, 1fr))
+            }
+
+            .section-head {
+                display: block
+            }
+
+            .section-head p {
+                margin-top: 8px
+            }
+        }
+
+        @media (max-width: 560px) {
+            .wrap {
+                padding: 0 16px
+            }
+
+            header {
+                padding: 38px 0 30px
+            }
+
+            .grid, .example-grid, .steps, .refs {
+                grid-template-columns:1fr
+            }
+
+            .example {
+                padding: 16px
+            }
+
+            .example-head {
+                align-items: flex-start;
+                flex-direction: column
+            }
+
+            .flow {
+                display: grid;
+                grid-template-columns:1fr
+            }
+
+            .flow-arrow {
+                justify-self: center;
+                transform: rotate(90deg)
+            }
+
+            main {
+                padding-top: 30px
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            html {
+                scroll-behavior: auto
+            }
+        }
+
+        @media print {
+            body {
+                background: #fff;
+                font-size: 11pt
+            }
+
+            header {
+                background: #fff;
+                color: var(--ink);
+                padding: 20px 0 12px
+            }
+
+            .eyebrow, .lede, .toplink {
+                color: var(--muted)
+            }
+
+            .jump {
+                display: none
+            }
+
+            main {
+                padding: 18px 0
+            }
+
+            .wrap {
+                max-width: none;
+                padding: 0
+            }
+
+            .grid {
+                grid-template-columns:repeat(2, 1fr)
+            }
+
+            .steps {
+                grid-template-columns:repeat(2, 1fr)
+            }
+
+            .card, .step, .refbox, .example {
+                box-shadow: none;
+                break-inside: avoid
+            }
+
+            .example {
+                background: #fff
+            }
+
+            .flow a {
+                color: var(--ink)
+            }
+
+            a {
+                color: inherit
+            }
+
+            .footer {
+                margin-top: 20px
+            }
+        }
+    </style>
+</head>
+<body>
+<a class="skip" href="#ownership">Skip to record types</a>
+<header>
+    <div class="wrap">
+        <p class="eyebrow">Project specifications / field guide</p>
+        <h1>Choose the record by what it owns.</h1>
+        <p class="lede">Keep decisions, feature intent, domain meaning and code findings distinct. Link related records;
+            do not make one record own another's subject.</p>
+        <a class="toplink" href="../README.md">Browse project records →</a>
+        <nav class="jump" aria-label="Guide sections"><a href="#ownership">Choose a record</a><a href="#example">See one
+            example</a><a href="#workflow">Write and review</a><a href="#references">Open references</a></nav>
+    </div>
+</header>
+<main class="wrap">
+    <section id="ownership" aria-labelledby="ownership-title">
+        <div class="section-head"><h2 id="ownership-title">Four owners. Four questions.</h2>
+            <p>Start with the knowledge that must stay true, not the file type or the implementation you happen to be
+                changing.</p></div>
+        <div class="grid">
+            <article class="card"><span class="type adr"><span class="dot" aria-hidden="true"></span>ADR · Architecture</span>
+                <h3>Which choice governs?</h3>
+                <p>Capture a significant technical or project-policy decision, its rationale, credible alternatives and
+                    consequences.</p><span class="rule">“When X, choose Y because …”</span><a class="card-link"
+                                                                                              href="../adr/README.md">ADR
+                    index →</a></article>
+            <article class="card"><span class="type fdr"><span class="dot"
+                                                               aria-hidden="true"></span>FDR · Feature</span>
+                <h3>What outcome is needed?</h3>
+                <p>State who needs what, the scope and observable acceptance. Keep the desired behavior independent of
+                    current code.</p><span class="rule">“When X happens, then Y is observable.”</span><a
+                        class="card-link" href="../fdr/README.md">FDR index →</a></article>
+            <article class="card"><span class="type ddr"><span class="dot" aria-hidden="true"></span>DDR · Domain</span>
+                <h3>What does this mean?</h3>
+                <p>Define terms, identity and validity from authoritative evidence; separate external facts from project
+                    mapping and unknowns.</p><span class="rule">“In this domain, X means …”</span><a class="card-link"
+                                                                                                     href="../ddr/README.md">DDR
+                    index →</a></article>
+            <article class="card"><span class="type idr"><span class="dot" aria-hidden="true"></span>IDR · Issue</span>
+                <h3>What failed in evidence?</h3>
+                <p>Record expected versus observed behavior, evidence, impact and the smallest next step. Discovery does
+                    not authorize unrelated repairs.</p><span class="rule">“Expected X; observed Y in …”</span><a
+                        class="card-link" href="../idr/README.md">IDR index →</a></article>
+        </div>
+    </section>
+    <section id="example" aria-labelledby="example-title">
+        <div class="section-head"><h2 id="example-title">One export feature, four lenses</h2>
+            <p>Cross-link only when the relationship helps a reader move between owners. This connected example is
+                invented for illustration.</p></div>
+        <div class="example">
+            <div class="example-head"><strong>CSV report export</strong><span class="tag">Illustrative only · not target records</span>
+            </div>
+            <p class="note"><strong>PRD goal:</strong> Help analysts spend less time preparing filtered data for reuse.
+                The PRD defines how to measure that outcome and links the export FDR. The FDR defines acceptance, the
+                ADR explains the architecture choice, the DDR defines the domain meaning and the IDR captures an
+                observed failure.</p>
+            <div class="example-grid">
+                <article class="card"><span class="type ddr">DDR · Meaning</span>
+                    <h3>“Report export”</h3>
+                    <p>A generated file of the rows and columns selected in a report.</p>
+                    <p class="subtle">Source: example project glossary entry; no external domain claim.</p><a
+                            class="card-link" href="../../.beai/blueprint/llm-setup/templates/records/DDR-template.md">Open
+                        DDR scaffold →</a></article>
+                <article class="card"><span class="type fdr">FDR · Outcome</span>
+                    <h3>Download the selected rows</h3>
+                    <p class="quote">When a user exports a filtered report as CSV, then the file contains the rows
+                        matching the active filter.</p>
+                    <p class="subtle">The FDR preserves this outcome. Tasks such as “Apply the filter” and “Verify the
+                        empty export” link back to it. One task can cover several FDRs.</p><a class="card-link"
+                                                                                              href="../../.beai/blueprint/llm-setup/templates/records/FDR-template.md">Open
+                        FDR scaffold →</a></article>
+                <article class="card"><span class="type adr">ADR · Choice</span>
+                    <h3>Generate exports on the server</h3>
+                    <p>Example rationale: reuse the service's report data and access rules. Trade-off: server capacity
+                        and export lifecycle need ownership.</p>
+                    <p class="subtle">A real choice needs target constraints and alternatives.</p><a class="card-link"
+                                                                                                     href="../../.beai/blueprint/llm-setup/templates/records/ADR-template.md">Open
+                        ADR scaffold →</a></article>
+                <article class="card"><span class="type idr">IDR · Finding</span>
+                    <h3>Quoted text shifts a column</h3>
+                    <p>Expected: <span class="mono">"North, East"</span> remains one CSV field. Observed: a fixture
+                        read-back splits it into two.</p>
+                    <p class="subtle">Example evidence only; a real IDR links the test/output and states its limits.</p>
+                    <a class="card-link" href="../../.beai/blueprint/llm-setup/templates/records/IDR-template.md">Open
+                        IDR scaffold →</a></article>
+            </div>
+            <nav class="flow" aria-label="Example record routes"><a
+                    href="../../.beai/blueprint/llm-setup/templates/records/DDR-template.md"><b>DDR</b><span>Meaning and evidence</span></a><span
+                    class="flow-arrow" aria-hidden="true">→</span><a
+                    href="../../.beai/blueprint/llm-setup/templates/records/FDR-template.md"><b>FDR</b><span>Desired behavior</span></a><span
+                    class="flow-arrow" aria-hidden="true">→</span><a
+                    href="../../.beai/blueprint/llm-setup/templates/records/ADR-template.md"><b>ADR</b><span>Chosen constraints</span></a><span
+                    class="flow-arrow" aria-hidden="true">↗</span><a
+                    href="../../.beai/blueprint/llm-setup/templates/records/IDR-template.md"><b>IDR</b><span>Observed issue</span></a>
+            </nav>
+        </div>
+    </section>
+    <section id="workflow" aria-labelledby="workflow-title">
+        <div class="section-head"><h2 id="workflow-title">Write it so it can be checked.</h2>
+            <p>Keep the body focused; put detailed implementation and test evidence in their own linked owners.</p>
+        </div>
+        <div class="steps">
+            <article class="step"><h3>Find the owner</h3>
+                <p>Read the target soul and family index. Update an existing owner before creating a competing
+                    record.</p></article>
+            <article class="step"><h3>Use evidence</h3>
+                <p>Use target requirements for FDRs, authoritative sources for DDRs, trade-offs for ADRs and
+                    reproducible observations for IDRs.</p></article>
+            <article class="step"><h3>Link, don’t duplicate</h3>
+                <p>Use actual related records and stable family IDs. Never invent links to absent records; update the
+                    family index.</p></article>
+            <article class="step"><h3>Verify the claim</h3>
+                <p>Check status, metadata, relative links and evidence limits. “Accepted” is not proof of
+                    implementation.</p></article>
+        </div>
+        <p>When shortening a record, compare its claims before and after the edit. Keep the condition beside the outcome
+            and the downside beside the decision.</p>
+        <div class="refs">
+            <article class="refbox"><h3>Shorten an FDR</h3>
+                <p>Replace “The export operation includes records subject to the selected filter” with “When a user
+                    exports a filtered report, the file contains the matching rows.”</p></article>
+            <article class="refbox"><h3>Shorten an ADR</h3>
+                <p>Write “Generate exports on the server to reuse its access rules. This consumes server capacity.” Keep
+                    the reason and the cost in the record.</p></article>
+        </div>
+        <p class="note"><strong>Keep the boundary clear:</strong> an ADR owns a choice, an FDR owns intended behavior, a
+            DDR owns domain meaning, and an IDR owns an evidenced issue. A code fix or test result does not silently
+            redefine feature intent.</p>
+        <p>For AI features, the PRD can set quality targets and link evaluation evidence. The FDR covers observable
+            scenarios such as how a feature responds when evidence is missing.</p>
+    </section>
+    <section id="references" aria-labelledby="references-title">
+        <div class="section-head"><h2 id="references-title">Use the target's owners and templates.</h2>
+            <p>Package links open templates; rebase them to actual project indexes and souls during adoption.</p></div>
+        <div class="refs">
+            <div class="refbox"><h3>Authoring rules</h3>
+                <ul>
+                    <li><a href="../soul.adr.md">ADR soul</a> · <a href="../soul.fdr.md">FDR soul</a></li>
+                    <li><a href="../soul.ddr.md">DDR soul</a> · <a href="../soul.idr.md">IDR soul</a></li>
+                    <li><a href="../../.beai/blueprint/llm-setup/templates/records/ADR-template.md">ADR scaffold</a> ·
+                        <a href="../../.beai/blueprint/llm-setup/templates/records/FDR-template.md">FDR scaffold</a>
+                    </li>
+                    <li><a href="../../.beai/blueprint/llm-setup/templates/records/DDR-template.md">DDR scaffold</a> ·
+                        <a href="../../.beai/blueprint/llm-setup/templates/records/IDR-template.md">IDR scaffold</a>
+                    </li>
+                </ul>
+            </div>
+            <div class="refbox"><h3>Related reusable ADR candidates</h3>
+                <ul>
+                    <li><a class="candidate"
+                           href="../../.beai/blueprint/library/adr/ADR-003-records-and-constraints.md">ADR-003 · records
+                        and constraints</a> <span class="subtle">— candidate, not adopted</span></li>
+                    <li><a class="candidate" href="../../.beai/blueprint/library/adr/ADR-001-knowledge-authoring.md">ADR-001
+                        · knowledge authoring</a> <span class="subtle">— candidate, not adopted</span></li>
+                    <li>Review applicability and target fit before adoption; these references do not replace local
+                        decisions.
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </section>
+    <footer class="footer"><p>Keep examples, evidence and links target-owned. This guide explains record boundaries; it
+        does not create or accept records.</p>
+        <p><a href="../README.md">BE.CQRS specifications</a></p></footer>
+</main>
+</body>
+</html>

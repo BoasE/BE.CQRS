@@ -1,0 +1,7 @@
+# BE.CQRS FDR
+> Authors can find FDR records and writing rules here.
+
+- [Soul](../soul.project.md)
+- [Index](README.md)
+- [Authoring](../soul.fdr.md)
+- [Expanded routes](llms-full.txt)

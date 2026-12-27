@@ -1,3 +1,7 @@
+Developers can find storage-specific repository implementations here.
+
 # Data
 
-Here you can find storage specific implementations.
+The [MongoDB repository](BE.CQRS.Data.MongoDb/MongoDomainObjectRepository.cs) implements
+the [Domain](../Domain/README.md) contract. See [MongoDB registration](BE.CQRS.Data.MongoDb/MongoEventSourceStartup.cs)
+to connect it to dependency injection.

@@ -1,0 +1,23 @@
+# {{PROJECT_INDEX}}
+> Agents: for deeper routing, use this expanded index after the soul.
+
+Project: {{PROJECT}}.
+
+This is an expanded index, not a full-text bundle.
+
+- [Soul](specs/{{SOUL_FILE}}): first read and semantic units.
+- [Specs](specs/README.md): architecture, feature, and domain ownership.
+- [Memory](specs/soul.memory.md): scoped corrections and evidence.
+- [Context](specs/soul.project.context.md): development and hosting boundaries.
+
+- [Daily Logs](DAILYLOG.md): dated knowledge changes and Dream outcomes.
+- [Dream](.beai/blueprint/llm-setup/skills/dream/SKILL.md): review all memories; choose proposed changes.
+
+- [ADR authoring](specs/soul.adr.md)
+- [FDR authoring](specs/soul.fdr.md)
+- [DDR authoring](specs/soul.ddr.md)
+
+- [JetBrains Air history](.beai/blueprint/library/tooling/jetbrains-air-history.md): Rider/Junie sessions, folders and checkout moves.
+- [Improve Junie](.beai/blueprint/llm-setup/skills/improve-junie/SKILL.md): conversation/log review and guidance proposals.
+
+- [IDR authoring](specs/soul.idr.md) and [issues](specs/idr/README.md): discovered code issues and resolution evidence.

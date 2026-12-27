@@ -1,0 +1,8 @@
+# BE.CQRS FDR
+> Authors can check FDR status and follow record sources here.
+
+- [Soul](../soul.project.md)
+- [Index](README.md)
+- [Authoring](../soul.fdr.md)
+- [Template](../../.beai/blueprint/llm-setup/templates/records/FDR-template.md)
+- [Daily Logs](../../DAILYLOG.md)

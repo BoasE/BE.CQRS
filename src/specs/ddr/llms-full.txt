@@ -1,0 +1,8 @@
+# BE.CQRS DDR
+> Authors can check DDR status and follow record sources here.
+
+- [Soul](../soul.project.md)
+- [Index](README.md)
+- [Authoring](../soul.ddr.md)
+- [Template](../../.beai/blueprint/llm-setup/templates/records/DDR-template.md)
+- [Daily Logs](../../DAILYLOG.md)
