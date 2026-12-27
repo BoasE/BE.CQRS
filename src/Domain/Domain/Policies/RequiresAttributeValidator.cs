@@ -7,6 +7,16 @@ namespace BE.CQRS.Domain.Policies
 {
     public sealed class RequiresAttributeValidator
     {
+        internal bool CheckPolicies(IDomainObject domainObject, ICommand command, IList<CommandMethodMapping> methods)
+        {
+            for (var i = 0; i < methods.Count; i++)
+            {
+                if (!ArePoliciesFullfilled(domainObject, command, methods[i].Method))
+                    return false;
+            }
+            return true;
+        }
+
         public bool CheckPolicies(IDomainObject domainObject, ICommand cmd, IEnumerable<MethodInfo> methods)
         {
             foreach (MethodInfo method in methods)

@@ -3,6 +3,7 @@
 
 - [Soul](soul.project.md)
 - [Index](README.md)
+- [Framework guide](guides/cqrs.html)
 - [Product planning](PRD.md)
 - [Architecture Decision Records](adr/llms.txt)
 - [Feature Definition Records](fdr/llms.txt)

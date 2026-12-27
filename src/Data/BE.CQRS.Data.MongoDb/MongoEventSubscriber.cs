@@ -18,7 +18,7 @@ namespace BE.CQRS.Data.MongoDb
     {
         private readonly EventMapper mapper;
         private readonly MongoCommitRepository repo;
-        private bool running;
+        private volatile bool running;
         private readonly TimeSpan waitTime = TimeSpan.FromMilliseconds(250);
         private readonly TimeSpan idleTime = TimeSpan.FromMilliseconds(500);
         private readonly ILogger<MongoEventSubscriber> logger;
@@ -46,23 +46,22 @@ namespace BE.CQRS.Data.MongoDb
             while (running)
             {
                 int count = 0;
-                var work = false;
 
                 await foreach (var commit in repo.EnumerateStartingAfter(ordinal))
                 {
+                    if (!running)
+                        yield break;
                     ordinal = commit.Ordinal;
+                    var remaining = commit.Events.Count;
                     foreach (IEvent @event in mapper.ExtractEvents(commit))
                     {
-                        work = true;
-                        var dto = new OccuredEvent(@event.Headers.GetLong(EventHeaderKeys.CommitId), @event);
-                        yield return dto;
+                        yield return new OccuredEvent(ordinal, @event) { CompletesCommit = --remaining == 0 };
                         count++;
                     }
 
-                    LogProcessedEvents(count);
-
-                    await Delay(work);
                 }
+                LogProcessedEvents(count);
+                await Delay(count > 0);
             }
         }
 

@@ -83,7 +83,7 @@ namespace Testrunner
         private static void ConfigureEventSource(IServiceCollection services)
         {
             var cfg = new EventSourceConfiguration()
-                .SetEventSecret("232")
+                .SetEventSecret(Environment.GetEnvironmentVariable("Events__Secret"))
                 .SetDomainObjectAssemblies(typeof(SampleBo).Assembly);
 
             services

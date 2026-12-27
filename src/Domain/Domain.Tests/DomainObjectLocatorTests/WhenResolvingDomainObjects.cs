@@ -15,7 +15,7 @@ namespace BE.CQRS.Domain.Tests.DomainObjectLocatorTests
         {
             List<Type> result = Resolve().ToList();
 
-            Assert.True(result.Contains(typeof(FakeObject)));
+            Assert.Contains(typeof(FakeObject), result);
         }
 
         [Fact]
@@ -23,7 +23,7 @@ namespace BE.CQRS.Domain.Tests.DomainObjectLocatorTests
         {
             List<Type> result = Resolve().ToList();
 
-            Assert.False(result.Contains(typeof(AbstractFakeObject)));
+            Assert.DoesNotContain(typeof(AbstractFakeObject), result);
         }
 
         [Fact]

@@ -1,41 +1,32 @@
-﻿using System.Collections.Generic;
-using BE.CQRS.Domain.Configuration;
-using BE.CQRS.Domain.DomainObjects;
-using BE.CQRS.Domain.Events;
-using Xunit;
+﻿using Xunit;
 
-namespace BE.CQRS.Domain.Tests.DomainObjectTests.Visiting
+namespace BE.CQRS.Domain.Tests.DomainObjectTests.Visiting;
+
+public class WhenVisiting : GivenDomainObject
 {
-    public class WhenVisiting : GivenDomainObject
+    [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 1)]
+    public void StateCanExcludePendingEvents(bool excludePending, int expected)
     {
-        public SampleVisitor VisitorState { get; set; }
+        var sut = GetSut("sample");
+        sut.ApplyEvent(new TestEvent());
+        sut.RaiseEvent();
 
-        public SampleVisitor VisitorStateWithSuppres { get; set; }
+        var state = excludePending ? sut.State<SampleVisitor>(true) : sut.State<SampleVisitor>();
 
-        public WhenVisiting()
-        {
-            TestDomainObject sut = GetSut("11");
+        Assert.Equal(expected, state.TestEventCount);
+    }
 
-            var @event = new TestEvent();
-       
+    [Fact]
+    public void ReplayKeepsMatchingEventsOnBothSidesOfAnUnrelatedEvent()
+    {
+        var sut = GetSut("sample");
+        sut.ApplyEvent(new TestEvent());
+        sut.ApplyEvent(new EventBaseTests.SampleEvent());
+        sut.ApplyEvent(new TestEvent());
 
-            sut.ApplyEvent(@event);
-   
-            sut.RaiseEvent();
-            VisitorState = sut.State<SampleVisitor>();
-            VisitorStateWithSuppres = sut.State<SampleVisitor>(true);
-        }
-
-        [Fact]
-        public void ItProcessedAppliedAndUncommittedEvents()
-        {
-            Assert.Equal(2, VisitorState.TestEventCount);
-        }
-
-        [Fact]
-        public void ItCanSuppressUncommittedEvents()
-        {
-            Assert.Equal(1, VisitorStateWithSuppres.TestEventCount);
-        }
+        Assert.Equal(2, sut.State<SampleVisitor>().TestEventCount);
+        Assert.Equal(3, sut.OriginVersion);
     }
 }

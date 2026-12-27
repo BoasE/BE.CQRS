@@ -23,7 +23,7 @@ namespace BE.CQRS.Domain.Denormalization
         {
             await foreach (var item in repo.EnumerateAll(token))
             {
-                await Process(item);
+                await eventHandler.HandleAsync(item);
             }
         }
 
@@ -38,9 +38,5 @@ namespace BE.CQRS.Domain.Denormalization
             }
         }
 
-        private Task Process(IEvent @event)
-        {
-            return eventHandler.HandleAsync(@event);
-        }
     }
 }

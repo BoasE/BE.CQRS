@@ -12,7 +12,7 @@ namespace BE.CQRS.Domain.DomainObjects
 {
     public abstract class DomainObjectBase : IDomainObject
     {
-        private const bool IncludeUncommittedStreamsDefault = false;
+        private const bool ExcludeUncommittedByDefault = false;
         private readonly List<IEvent> committedEvents = new ();
         private readonly IEventMapper mapper;
 
@@ -21,15 +21,15 @@ namespace BE.CQRS.Domain.DomainObjects
         protected TimeProvider Time { get; } = TimeProvider.System;
         public string Id { get; }
 
-        public bool HasUncommittedEvents => UnCommittedEvents.Count > 0;
+        public bool HasUncommittedEvents => PendingEvents.Count > 0;
 
-        private List<IEvent> UnCommittedEvents { get; } = new ();
+        private List<IEvent> PendingEvents { get; } = new ();
 
         public virtual bool CheckVersionOnSave { get; } = false;
 
         public virtual string Namespace { get; } = null;
 
-        public long Version => committedEvents.Count + UnCommittedEvents.Count;
+        public long Version => committedEvents.Count + PendingEvents.Count;
 
         public long OriginVersion => committedEvents.Count;
 
@@ -59,22 +59,22 @@ namespace BE.CQRS.Domain.DomainObjects
 
         public bool Policy<T>() where T : PolicyBase, new()
         {
-            return stateRuntime.Policy<T>(IncludeUncommittedStreamsDefault);
+            return stateRuntime.Policy<T>(ExcludeUncommittedByDefault);
         }
 
         public bool Policy<T>(ICommand command) where T : PolicyBase
         {
-            return stateRuntime.Policy<T>(command, IncludeUncommittedStreamsDefault);
+            return stateRuntime.Policy<T>(command, ExcludeUncommittedByDefault);
         }
 
         public bool Policy(Type policy, ICommand command)
         {
-            return stateRuntime.Policy(policy, command, IncludeUncommittedStreamsDefault);
+            return stateRuntime.Policy(policy, command, ExcludeUncommittedByDefault);
         }
 
         public T State<T>() where T : StateBase, new()
         {
-            return stateRuntime.State<T>(IncludeUncommittedStreamsDefault);
+            return stateRuntime.State<T>(ExcludeUncommittedByDefault);
         }
 
         public T State<T>(bool includeUnComitted) where T : StateBase, new()
@@ -130,7 +130,7 @@ namespace BE.CQRS.Domain.DomainObjects
             modification?.Invoke(@event);
 
             @event.AssertValidation();
-            UnCommittedEvents.Add(@event);
+            PendingEvents.Add(@event);
 
             return @event;
         }
@@ -143,7 +143,7 @@ namespace BE.CQRS.Domain.DomainObjects
 
         public IReadOnlyCollection<IEvent> GetUncommittedEvents()
         {
-            return UnCommittedEvents;
+            return PendingEvents;
         }
 
         public IReadOnlyCollection<IEvent> GetCommittedEvents()
@@ -153,14 +153,14 @@ namespace BE.CQRS.Domain.DomainObjects
 
         public void CommitChanges(long commitVersion)
         {
-            committedEvents.AddRange(UnCommittedEvents);
-            UnCommittedEvents.Clear();
+            committedEvents.AddRange(PendingEvents);
+            PendingEvents.Clear();
             CommitVersion = commitVersion;
         }
 
         public void RevertChanges()
         {
-            UnCommittedEvents.Clear();
+            PendingEvents.Clear();
         }
 
         // ReSharper disable PossibleMultipleEnumeration

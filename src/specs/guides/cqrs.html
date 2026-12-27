@@ -1,0 +1,175 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BE.CQRS · An event’s journey</title>
+<style>
+:root{--ink:#172a38;--muted:#516577;--paper:#f5f6f2;--line:#d5dedf;--sea:#006b62;--mint:#a9f3da;--amber:#f7be60;--rust:#994719;--navy:#112c3b}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.53 "Segoe UI",system-ui,sans-serif}
+header,footer,.row,.top,.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{background:white;border-bottom:1px solid var(--line);padding:16px max(4vw,calc((100vw - 1300px)/2));gap:26px}
+.brand{font-size:21px;font-weight:800;letter-spacing:-.7px;display:flex;gap:10px;align-items:center}
+.brand svg{height:31px;width:31px}nav{display:flex;gap:4px;flex-wrap:wrap}a{color:var(--sea);text-underline-offset:4px;font-weight:600;overflow-wrap:anywhere}
+nav a,.pill{padding:8px 13px;border-radius:8px;text-decoration:none;color:var(--muted);font-size:14px}
+nav a[aria-current],nav a:hover,.pill{background:#e2f2eb;color:#075b50}
+button{color:inherit;background:white;font:inherit;font-weight:600;cursor:pointer;border:1px solid var(--line);border-radius:10px;padding:10px 16px}
+button:hover:enabled{border-color:var(--sea);box-shadow:0 3px 8px #112c3b12}button:disabled{opacity:.42;cursor:default}
+button:focus-visible,a:focus-visible{outline:3px solid #2699ed;outline-offset:3px}
+main,footer{width:min(92%,1300px);margin:auto}main{min-height:calc(100vh - 165px);padding:clamp(22px,4vh,58px) 0}
+.top,footer{justify-content:space-between}footer{padding:14px 0;border-top:1px solid var(--line);color:var(--muted)}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(32px,4.4vw,68px);line-height:1.04;letter-spacing:-.05em;margin:10px 0 14px}h2{font-size:clamp(24px,2.4vw,36px);line-height:1.12;letter-spacing:-.035em;margin:10px 0 18px}h3{font-size:19px;line-height:1.28;margin:10px 0}
+p{color:var(--muted);max-width:76ch}p+p,.actions,.detail a+div{margin-top:16px}.lead{font-size:clamp(16px,1.35vw,21px)}
+.label,small,.count{font:600 12px/1.5 Consolas,monospace;text-transform:uppercase;letter-spacing:.11em;color:var(--sea)}
+.count{font-size:14px;color:var(--muted)}code,pre{font: .92em/1.5 Consolas,monospace;overflow-wrap:anywhere}
+pre{white-space:pre-wrap;background:var(--navy);color:var(--mint);padding:18px;border-radius:12px}
+.split,.pair,.trio{display:grid;grid-template-columns:1.8fr 1fr;gap:20px;margin-top:28px}.pair{grid-template-columns:1fr 1fr}.trio{grid-template-columns:repeat(3,1fr)}
+.panel,.canvas{min-width:0;background:white;border:1px solid var(--line);border-radius:20px;padding:clamp(20px,2.4vw,36px)}
+.canvas{background:radial-gradient(circle,#ffffff0d 1px,transparent 1.5px) 0 0/19px 19px,var(--navy);color:white;display:flex;flex-direction:column;justify-content:center}
+.canvas p,.canvas small{color:#bfd1da}.canvas .label,.canvas a{color:var(--mint)}.canvas .write{color:var(--amber)}
+.flow{display:grid;grid-template-columns:1fr 32px 1fr 32px 1fr;align-items:stretch;margin:15px 0}.flow.reverse{direction:rtl}.node{direction:ltr;display:grid;gap:6px;align-content:center;padding:16px 12px;text-align:left;background:#1d3c4d;border:1px solid #43606f;color:white;line-height:1.28}
+.node b{font-size:clamp(16px,1.32vw,21px)}.node svg{width:34px;height:34px;margin-bottom:12px;stroke:var(--amber)}.reverse svg{stroke:var(--mint)}
+.node[aria-pressed=true],.node:hover:enabled{background:#fef2dc;color:var(--ink);border-color:var(--amber)}.reverse .node[aria-pressed=true],.reverse .node:hover:enabled{background:var(--mint)}
+.node[aria-pressed=true] svg,.node:hover svg{stroke:currentColor}.node[aria-pressed=true] small,.node:hover small{color:inherit}
+.arrow{align-self:center;text-align:center;color:#8da7b7;font-size:23px;direction:ltr}.bridge{display:flex;justify-content:space-between;align-items:center}.bridge .arrow{width:30%;color:var(--mint)}
+.detail{display:flex;flex-direction:column;align-items:start;gap:12px}.detail h2{margin:0}.detail .bottom{margin-top:auto;padding-top:16px;width:100%;border-top:1px solid var(--line)}
+.primary,button[aria-pressed=true]:not(.node){background:var(--sea);color:white;border-color:var(--sea)}
+.canvas .primary{background:var(--mint);color:var(--ink)}
+.note{margin-top:20px;padding:16px 20px;border-left:4px solid var(--amber);background:#fff5e3;color:#633d21;border-radius:0 10px 10px 0}
+.stats{display:grid;gap:16px;grid-template-columns:repeat(3,1fr);margin:18px 0 26px}.stats b{font-size:clamp(36px,4vw,58px);letter-spacing:-.05em;display:block;line-height:1.2}
+.lane{display:flex;align-items:center;gap:9px;min-height:68px;flex-wrap:wrap;border-top:1px solid #405965;padding:10px 0}.lane small{width:100px}
+.token{padding:9px 13px;border-radius:9px;background:var(--mint);color:var(--navy);font:600 14px Consolas,monospace}.pending{background:var(--amber)}
+.tiny{font-size:14px}.list{margin-top:24px;display:grid;gap:12px}details{background:white;border:1px solid var(--line);border-radius:14px;padding:16px 22px}
+summary{font-size:17px;font-weight:650;cursor:pointer}summary .label{margin-right:16px}details p{margin:12px 0;max-width:95ch}
+.track{height:18px;background:#325364;border-radius:6px;margin:6px 0 16px}.bar{height:100%;border-radius:6px;background:var(--amber)}.bar.after{background:var(--mint)}
+.line{padding:14px 0;border-top:1px solid var(--line)}.line b{display:block;margin-bottom:5px}
+@media(max-width:980px){.split,.trio{grid-template-columns:1fr}.panel,.canvas{padding:22px}header{gap:10px}main{min-height:0}.detail{min-height:0}.pair{gap:12px}nav a{padding:7px 9px}}
+@media(max-width:640px){.pair{grid-template-columns:1fr}.flow{grid-template-columns:1fr;gap:4px}.node{grid-template-columns:40px 1fr auto;align-items:center;padding:12px}.node svg{margin:0;width:28px;height:28px}.arrow{line-height:1.1;transform:rotate(90deg)}.reverse .arrow{transform:rotate(-90deg)}.bridge .arrow{transform:none}.stats{gap:6px}.stats small,.node small{font-size:10px}.panel,.canvas{padding:17px}.count{display:none}.node b{font-size:15px}.label{font-size:11px}.actions{gap:6px}button{padding:9px 12px}footer{font-size:13px}}
+</style>
+</head>
+<body>
+<header><div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#112c3b"/><path d="M8 14h23l-6-6m7 18H9l6 6" fill="none" stroke="#a9f3da" stroke-width="3"/><path d="M8 14h23l-6-6" fill="none" stroke="#f7be60" stroke-width="3"/></svg>BE.CQRS</div><nav></nav></header>
+<main id="main"></main>
+<footer><button id="prev">← Previous</button><span id="progress"></span><button id="next">Next →</button></footer>
+<script>
+const chapters=['Map','Write lab','Read paths','Extensions','Guidance','Allocations','Proposals']
+const slugs=['map','write','read','extensions','guidance','allocations','proposals']
+const main=document.querySelector('main')
+const dom='../../Domain/Domain/',mongo='../../Data/BE.CQRS.Data.MongoDb/',tests='../../Domain/Domain.Tests/'
+const link=(path,label)=>'<a target="_blank" rel="noopener" href="'+path+'">'+label+' ↗</a>'
+const source=(path,label)=>link(dom+path+'.cs',label||path.split('/').pop())
+const intro=(title,desc)=>'<div class="top"><span class="label">BE.CQRS &nbsp; / &nbsp; '+chapters[page]+'</span><span class="count">0'+(page+1)+' &nbsp; / &nbsp; 07</span></div><h1>'+title+'</h1><p class="lead">'+desc+'</p>'
+const iconPaths=['M4 5h24v18H15l-7 6v-6H4z M9 11h14M9 16h9','M16 3 29 10 16 17 3 10z M3 16l13 7 13-7M3 22l13 7 13-7','M4 8c0-7 24-7 24 0v16c0 7-24 7-24 0zM4 8c0 7 24 7 24 0M4 16c0 7 24 7 24 0','M3 16h10m0 0 7-9h9m-16 9 7 9h9M25 3l4 4-4 4M25 21l4 4-4 4','M4 4h24v24H4zM4 12h24M4 20h24M12 12v16','M3 16q13-19 26 0-13 19-26 0zM21 16a5 5 0 1 1-10 0 5 5 0 1 1 10 0']
+const nodes=[
+['Command','Intent','Create a customer','A command carries a domain object ID. The bus checks its condition and sends the command to the configured pipeline.','The locator finds public methods marked for creation or update. The pipeline groups compatible handlers by domain object type.',source('Conventions/ConventionCommandPipeline'),'extensions'],
+['Domain object','Decision','Stage the change','A method on DomainObjectBase can evaluate policies and reconstruct state. RaiseEvent sets headers, applies changes and validates before staging the event.','State includes pending events by default. RevertChanges clears only the pending list. No database rollback takes place.',source('DomainObjects/DomainObjectBase'),'write'],
+['Event stream','Persistence','Append to history','SaveAsync skips empty batches. With version checks enabled, a stale write returns a conflict. The command invoker can make up to ten attempts.','The repository reads back a successful append for projection. Each domain object saves independently. MongoDB sessions are optional.',source('DomainObjectRepositoryBase')+'<br>'+link(mongo+'Commits/MongoCommitRepository.cs','MongoDB append'),'write'],
+['Delivery','Routing','Choose when to project','A successful save can dispatch immediately. A subscriber can instead resume from a stored position. Rebuilds can feed history through the same handler.','A background queue defers selected handlers. Queue acceptance and handler completion are distinct events.',source('Denormalization/EventDenormalizer'),'read'],
+['Projection','Transform','Apply the event','A class marked [Denormalizer] handles events through public On methods. A handler can match an event interface or its concrete type.','The registry caches matches. Each handler receives the stored event and updates the read model chosen by the application.',source('Events/Handlers/ConventionEventHandler'),'extensions'],
+['Read model','Query','Read one customer','In the read-model sample, CustomerDenormalizer writes a customer document. The controller reads the Customers collection by ID.','A query may arrive before the projection. Repeated delivery can duplicate an insert. The application owns the query and its consistency rules.',link('../../../Samples/3_ASPNET_Core_ReadModels/AspNetCoreSample.Denormalizer/CustomerDenormalizer.cs','Customer projection'),'proposals']]
+function node(i){let n=nodes[i];return '<button class="node" data-index="'+i+'" aria-pressed="'+(selection===i)+'"><svg viewBox="0 0 32 32" fill="none" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="'+iconPaths[i]+'"/></svg><b>'+n[0]+'</b><small>0'+(i+1)+' / '+n[1]+'</small></button>'}
+function map(){
+ let n=nodes[selection]
+ return intro('An event’s journey','Follow a customer from creation to query. Select a step to see the code.')+
+ '<div class="split"><section class="canvas"><div class="label write">Write &nbsp; / &nbsp; Decide and record</div><div class="flow">'+[0,1,2].map(node).join('<span class="arrow">→</span>')+'</div><div class="bridge"><div class="label">Read &nbsp; / &nbsp; Deliver and project</div><span class="arrow">↓</span></div><div class="flow reverse">'+[3,4,5].map(node).join('<span class="arrow">←</span>')+'</div><p class="tiny">Amber marks the write path. Mint marks the read path. Both use the same event history.</p></section>'+
+ '<aside class="panel detail" aria-live="polite"><span class="label">0'+(selection+1)+' &nbsp; / &nbsp; '+n[0]+'</span><h2>'+n[2]+'</h2><p>'+n[3]+'</p><p>'+n[4]+'</p><div class="bottom">'+n[5]+'<div class="actions"><a href="#'+n[6]+'">Explore '+chapters[slugs.indexOf(n[6])].toLowerCase()+' →</a></div></div></aside></div>'
+}
+let saved=2,pending=0,projected=2,log=''
+function reset(){saved=2;pending=0;projected=2;log='The repository loaded two committed events. Raise an event to try a change.'}
+reset()
+function lab(){
+ const tokens=(count,offset,style)=>Array.from({length:count},(_,i)=>'<span class="token '+style+'">E'+(offset+i+1)+'</span>').join('')||'<small>Empty</small>'
+ return intro('What does a commit change?','Simulate one domain object with version checking enabled. This example uses immediate projection.')+
+ '<div class="split"><section class="canvas"><div class="label write">Stream &nbsp; / &nbsp; customer–42</div><div class="stats">'+['OriginVersion','Version','Projected'].map((l,i)=>'<div><b>'+[saved,saved+pending,projected][i]+'</b><small>'+l+'</small></div>').join('')+'</div>'+
+ '<div class="lane"><small>Committed</small>'+tokens(saved,0,'')+'</div><div class="lane"><small>Pending</small>'+tokens(pending,saved,'pending')+'</div><div class="lane"><small>Projected</small>'+tokens(projected,0,'')+'</div></section>'+
+ '<div class="panel"><div class="label">Try a scenario</div><h2>Stage, save or revert</h2><p aria-live="polite">'+log+'</p><div class="actions">'+['Raise event','Save','Conflict','Revert','Reset'].map((name,i)=>'<button data-op="'+i+'" class="'+(i===0?'primary':'')+'" '+((i===0&&saved+pending>=10||i>0&&i<4&&!pending)?'disabled':'')+'>'+name+'</button>').join('')+'</div><p class="note tiny">The lab stops at ten events for display. A conflict here shows one rejected attempt. The command invoker normally retries.</p></div></div>'+
+ '<div class="pair"><div class="panel"><h3>Which events can state see?</h3><p><code>State&lt;T&gt;()</code> sees '+(saved+pending)+' events. <code>State&lt;T&gt;(true)</code> sees '+saved+'. The historical Boolean parameter name suggests the opposite.</p></div><div class="panel"><h3>Where can the operation fail?</h3><p>A store append can succeed before readback, the post-save hook or projection fails. Reverting the object cannot undo persisted history. Check the stream before retrying.</p></div></div>'
+}
+function act(i){
+ if(i===0){pending++;log='Validation passed. The new event is visible to state and has not reached storage.'}
+ if(i===1){saved+=pending;pending=0;projected=saved;log='Append succeeded. The repository read back the events, ran immediate projection and committed local changes.'}
+ if(i===2)log='The stored version differed. This append wrote nothing. Pending events remain on this object.'
+ if(i===3){pending=0;log='Revert discarded the staged events. Committed history and the read model stayed intact.'}
+ if(i===4)reset()
+}
+const paths=[
+['Immediate','SaveAsync','Read back','HandleAsync','The post-save hook receives each persisted event before the immediate pipeline. Inline handlers finish before the local commit. A background handler can still be queued.',source('DomainObjectRepositoryBase')],
+['Subscription','Checkpoint','Subscriber','HandleAsync','MongoDB reads commits in ascending ordinal order after the saved position. Each fully handled commit becomes eligible for the next checkpoint. A partial batch can replay after a restart.',source('Denormalization/EventDenormalizer')+' · '+link(mongo+'MongoEventSubscriber.cs','Subscriber')],
+['Rebuild','History','Replay','HandleAsync','A full rebuild follows repository order. A single-object rebuild sorts by Created. Events with skewed timestamps can produce different results. A rebuild does not clear the destination for you.',source('Denormalization/ProjectionRebuilder')],
+['State','History','Filter','State.On','The write side replays history into a short-lived state or policy. It filters by compatible event types. Break stops replay and Freeze prevents a second execution.',source('States/DomainObjectStateRuntime')+' · '+source('States/StateBase')]]
+function read(){
+ let n=paths[selection]
+ return intro('One history, different readers','Compare what starts each path, what it consumes and where the result lives.')+
+ '<div class="actions">'+paths.map((path,i)=>'<button data-index="'+i+'" aria-pressed="'+(selection===i)+'">'+path[0]+'</button>').join('')+'</div>'+
+ '<div class="split"><div class="canvas"><div class="label">'+n[0]+' path</div><div class="flow">'+n.slice(1,4).map((step,i)=>'<div class="node"><small>0'+(i+1)+'</small><b>'+step+'</b></div>').join('<span class="arrow">→</span>')+'</div><p>'+n[4]+'</p></div>'+
+ '<div class="panel detail"><small>Output</small><h2>'+['Updated view or queued work','View and checkpoint','Recomputed view','Frozen state'][selection]+'</h2><p>'+['A queue accepts work before it runs. The in-memory queue has no durable delivery guarantee.','A logged handler failure can still count as handled. A saved position alone cannot prove the view is complete.','Use a fresh destination or an idempotent projection. Replaying into an insert-only view can duplicate rows.','The state is local to this evaluation. A query model has a separate lifetime and can lag behind.'][selection]+'</p><div class="bottom">'+n[5]+'</div></div></div>'+
+ '<p class="note">Pick one delivery route for each projection unless it tolerates duplicate events. The framework does not promise exactly-once processing.</p>'
+}
+function extensions(){
+ return intro('Where to extend the framework','Both pipelines expose ExecuteAsync. They differ in what creates a handler and what happens after it runs.')+
+ '<div class="pair"><section class="panel"><div class="label">Write &nbsp; / &nbsp; ICommandPipeline</div><h2>Handle intent</h2><pre>await commands.ExecuteAsync(command);</pre><div class="line"><b>Discover</b>'+source('DomainObjects/DomainObjectLocator')+' finds [Create], [Update] and [UpdateWithoutHistory].</div><div class="line"><b>Bind</b>'+source('Conventions/ConventionCommandPipeline')+' groups matching methods by domain object. Distinct groups can run concurrently.</div><div class="line"><b>Invoke</b>'+source('Conventions/ConventionCommandInvoker')+' creates or loads the object, checks policies, invokes methods and saves once per attempt.</div></section>'+
+ '<section class="panel"><div class="label">Read &nbsp; / &nbsp; IEventPipeline</div><h2>Handle facts</h2><pre>await events.ExecuteAsync(message);</pre><div class="line"><b>Discover</b>'+source('Denormalization/DenormalizerLocator')+' finds exported classes marked [Denormalizer]. Public On methods take one event.</div><div class="line"><b>Bind</b>'+source('Events/Handlers/EventHandlerRegistry')+' resolves compatible event types. '+source('Events/Handlers/ConventionEventHandler')+' groups methods by projection.</div><div class="line"><b>Invoke</b>'+source('Events/Handlers/IEventHandlerPipeline','IEventPipeline')+' delegates to HandleAsync. The immediate pipeline also serves rebuilds through IEventHandler.</div></section></div>'+
+ '<div class="list"><details><summary>Wire the application</summary><p>Supply Events__Secret through host configuration. Preserve the existing value when migrating stored data. Configure MongoDB and logging separately.</p><pre>var source = new EventSourceConfiguration()\n    .SetEventSecret(configuration["Events:Secret"])\n    .SetDomainObjectAssemblies(typeof(Customer).Assembly);\nservices.AddEventSource(source);\nservices.AddServiceProviderDomainObjectAcitvator()\n    .AddMongoDomainObjectRepository(database)\n    .AddConventionBasedInMemoryCommandBus(source)\n    .AddServiceProviderDenormalizerActivator()\n    .AddImmediateDenormalization()\n    .AddDenormalization(new DenormalizerConfiguration()\n        .SetDenormalizerAssemblies(typeof(CustomerDenormalizer).Assembly))\n    .AddProjectionBuilder();</pre><p>The spelling of Acitvator matches the public API. '+link('../../WebApplication/Bootstrap/DenormalizerStartup.cs','Bootstrapping example')+'</p></details><details><summary>Replace storage or serialization</summary><p>Implement '+source('IDomainObjectRepository')+' or derive from '+source('DomainObjectRepositoryBase')+'. Preserve stream identity, event order, stored headers and version semantics. The '+source('Serialization/IEventSerializer')+' and '+source('Events/IEventTypeResolver')+' contracts govern historical payloads.</p></details></div>'
+}
+function accordion(items){return '<div class="list">'+items.map(([tag,title,body,more],i)=>'<details '+(!i?'open':'')+'><summary><span class="label">'+tag+'</span>'+title+'</summary><p>'+body+'</p>'+more+'</details>').join('')+'</div>'}
+function guidance(){
+ return intro('Code against project guidance','The architecture records are proposals. These findings describe the implementation and the remaining evidence gaps.')+
+ accordion([
+ ['Aligned','Domain contracts point toward adapters','Domain owns IDomainObjectRepository. The MongoDB adapter implements it. The adapter packages now reference the same local core project. The Domain package still exposes ASP.NET bootstrap code.',link('../adr/ADR-005-dependency-boundaries.md','ADR-005')+' · '+link('../idr/IDR-001-domain-dependency.md','Package audit')],
+ ['Improved','Tests check observable outcomes','The original retry test made no call. A save test returned before awaiting the pipeline. Their replacements check attempts, current version, saved events and duplicate binding. Driver fakes verify calls, not database isolation.',link('../adr/ADR-010-testing-and-evidence.md','ADR-010')+' · '+link(tests+'ConventionCommandInvokerTests/GivenConventionCommandInvoker.cs','Retry tests')],
+ ['Partial','Replay and concurrency','Checked writes now stop on an observed mismatch. The current MongoDB indexes do not enforce a unique expected version per stream. Without a transaction, concurrent writers can still pass the same check. Historical schema and server-failure tests remain open.',link('../adr/ADR-019-event-sourcing-review.md','ADR-019')+' · '+link(mongo+'Commits/IndexDefinitions.cs','Index definitions')],
+ ['Partial','Composition and DI','The bus resolves ICommandPipeline. Immediate delivery exposes IEventPipeline. Legacy names remain callable. The optional Unity adapter and WebApiExample remain outside the main solution and need separate builds.',link('../adr/ADR-042-runtime-bootstrap.md','ADR-042')+' · '+link(tests+'PipelineRegistrationTests.cs','DI tests')],
+ ['Migration','Runtime and packages','The src projects share .NET 11 and C# 15. The three historical sample solutions reference the local framework. Package versions under src are centralized. A clean consumer loaded the core through its adapters. No release was published.',link('../../Directory.Build.props','Build targets')+' · '+link('../../Directory.Packages.props','Package versions')]])
+}
+function allocations(){
+ let rows=[['State replay','250,605 B','8,232 B',3.285],['Projection dispatch','720,000 B','0 B',0]]
+ return intro('Allocation cost per 1,000 events','Release build on .NET 11. Each chart compares its own baseline with the optimized path.')+
+ '<div class="pair">'+rows.map(([title,before,after,percent])=>'<div class="canvas"><div class="label">'+title+'</div><h2>'+after+'</h2><small>Before · '+before+'</small><div class="track"><div class="bar"></div></div><small>After · '+after+'</small><div class="track"><div class="bar after" style="width:'+percent+'%"></div></div><p>'+(percent?'The runtime filters a private snapshot in place with a span. It reuses handler metadata across state instances.':'The pipeline resolves each event type once. It reuses ordered bindings and invokes methods without an argument array.')+'</p></div>').join('')+'</div>'+
+ '<div class="panel" style="margin-top:20px"><h3>How to reproduce</h3><p>Use '+link('AllocationProbe.cs','the probe')+' on the migrated baseline and the optimized build. It reuses one event, warms up 30 batches, then averages 100 batches with GC.GetAllocatedBytesForCurrentThread. State replay checks the applied count. Dispatch uses one synchronous no-op projection.</p><pre>dotnet run --file specs/guides/AllocationProbe.cs -c Release</pre><p class="tiny">These measurements exclude startup, event creation, I/O, logging and asynchronous continuations. They measure managed allocation on one thread. They do not measure throughput or peak memory.</p></div>'
+}
+function proposals(){
+ return intro('Proposed improvements','These are design options for review. Each includes a check that would justify adoption.')+
+ accordion([
+ ['01 · First','Make safe appends explicit','Offer an expected stream version at the repository boundary. Enforce it atomically at the provider. Keep global ordinals separate from per-stream versions and event counts.','<b>Check</b> · Race two writers from the same version on a MongoDB replica set. Exactly one checked append should win.'],
+ ['02 · First','Separate persistence from projection failures','Return a durable append receipt before reporting delivery status. Allow handlers to fail explicitly and give consumers a retry policy. Make read-model writes idempotent by event ID.','<b>Check</b> · Interrupt a two-event commit after the first handler. Resume without losing or duplicating a view update.'],
+ ['03 · API','Replace the inverted Boolean','Introduce State&lt;T&gt;(History.CommittedOnly) and History.IncludePending. Retain the old overload as a forwarding adapter for existing callers.','<b>Check</b> · Compare both APIs before and after a revert.'],
+ ['04 · API','Make setup easier to discover','Offer AddCqrs with separate command, projection and storage registrations. Keep the existing extension methods as the implementation. Correct public spelling through compatibility aliases.','<b>Check</b> · A new consumer should be able to wire both pipelines without learning the internal activation contexts.'],
+ ['05 · Replay','Use one ordering rule for rebuilds','Prefer persisted stream order for single-object rebuilds after evaluating compatibility. The current Created sort can disagree with full replay.','<b>Check</b> · Compare incremental, full and single-object projections with out-of-order clocks.'],
+ ['06 · Scale','Bound work on long histories','Prototype server-side event counts or a version document and evaluate snapshots. Keep historical reconstruction available and measure memory and latency first.','<b>Check</b> · Compare allocations, reads and state equality at 100, 10,000 and 100,000 events.']])
+}
+let page=0,selection=0
+const views=[map,lab,read,extensions,guidance,allocations,proposals]
+function render(){
+ main.innerHTML=views[page]()
+ document.querySelector('nav').innerHTML=chapters.map((name,i)=>'<a href="#'+slugs[i]+'" '+(i===page?'aria-current="page"':'')+'>'+name+'</a>').join('')
+ document.querySelector('#prev').disabled=page===0
+ document.querySelector('#next').textContent=page===6?'Back to map ↑':'Next →'
+ document.querySelector('#progress').textContent=(page+1)+' of 7   ·   '+chapters[page]
+}
+function navigate(){
+ page=Math.max(0,slugs.indexOf(location.hash.slice(1)))
+ selection=0
+ render()
+ window.scrollTo(0,0)
+}
+function move(step){location.hash=slugs[Math.max(0,(page+step)%7)]}
+main.addEventListener('click',e=>{
+ const target=e.target.closest('button')
+ if(!target)return
+ const attr=target.hasAttribute('data-index')?'data-index':'data-op'
+ const i=Number(target.getAttribute(attr))
+ if(attr==='data-index')selection=i
+ else act(i)
+ render()
+ main.querySelector('['+attr+'="'+i+'"]').focus({preventScroll:true})
+ if(innerWidth<981&&page===0)main.querySelector('aside').scrollIntoView({block:'nearest'})
+})
+document.querySelector('#prev').onclick=()=>move(-1)
+document.querySelector('#next').onclick=()=>move(1)
+window.addEventListener('hashchange',navigate)
+window.addEventListener('keydown',e=>{if(!e.altKey&&!e.ctrlKey&&!e.metaKey&&['ArrowRight','ArrowLeft'].includes(e.key))move(e.key==='ArrowRight'?1:-1)})
+navigate()
+</script>
+</body>
+</html>

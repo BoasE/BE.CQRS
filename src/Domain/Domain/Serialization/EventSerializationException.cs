@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable enable annotations
+using System;
 
 namespace BE.CQRS.Domain.Serialization
 {

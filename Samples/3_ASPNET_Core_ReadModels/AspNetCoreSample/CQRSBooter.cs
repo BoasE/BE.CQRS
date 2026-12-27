@@ -6,84 +6,53 @@ using BE.CQRS.Data.MongoDb;
 using BE.CQRS.Di.AspCore;
 using BE.CQRS.Domain.Configuration;
 using BE.CQRS.Domain.Denormalization;
-using Microsoft.AspNetCore.Builder;
+using BE.CQRS.Domain.Events.Handlers;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using System.Threading;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using MongoDB.Driver;
 
-namespace AspNetCoreSample
+namespace AspNetCoreSample;
+
+public static class CQRSBooter
 {
-    public static class CQRSBooter
+    public static IServiceCollection AddCqrs(this IServiceCollection services, IConfiguration config)
     {
-        public static IServiceCollection AddCqrs(this IServiceCollection serivces, IConfiguration config)
+        var database = new MongoClient(config["CustomerDatabase:MongoDb:Host"])
+            .GetDatabase(config["CustomerDatabase:MongoDb:Name"]);
+        var source = new EventSourceConfiguration()
+            .SetEventSecret(config["Events:Secret"])
+            .SetDomainObjectAssemblies(typeof(Customer).Assembly);
+
+        services.AddSingleton(database)
+            .AddServiceProviderDomainObjectAcitvator()
+            .AddMongoDomainObjectRepository(database)
+            .AddConventionBasedInMemoryCommandBus(source)
+            .AddEventSource(source);
+
+        var projections = new DenormalizerConfiguration()
+            .SetDenormalizerAssemblies(typeof(CustomerDenormalizer).Assembly);
+        return services.AddSingleton<IDenormalizerContext>(new DenormalizerContext(database))
+            .AddServiceProviderDenormalizerActivator()
+            .AddDenormalization(projections)
+            .AddMongoEventPositionGateway(database)
+            .AddMongoDbEventSubscriber(database)
+            .AddSingleton<IEventHandler>(provider => new ConventionEventHandler(
+                provider.GetRequiredService<DenormalizerDiContext>(),
+                provider.GetRequiredService<ILogger<ConventionEventHandler>>(), null, projections.DenormalizerAssemblies))
+            .AddSingleton<EventDenormalizer>()
+            .AddHostedService<CustomerProjectionWorker>();
+    }
+
+    private sealed class CustomerProjectionWorker(EventDenormalizer projection, IEventSubscriber subscriber)
+        : BackgroundService
+    {
+        protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
-            Console.WriteLine("Adding CQRS...");
-            string url = config["CustomerDatabase:MongoDb:Host"];
-            string db = config["CustomerDatabase:MongoDb:Name"];
-
-            Console.WriteLine($"ES DB: {url} - {db}");
-            IMongoDatabase mongodb = new MongoClient(url).GetDatabase(db);
-            serivces.AddEventSource(
-                new EventSourceConfiguration()
-                    .SetDomainObjectAssemblies(typeof(Customer).Assembly)
-                    .SetServiceProviderActivator()
-                    .SetMongoDomainObjectRepository(mongodb)
-                    .SetConventionBasedInMemoryCommandBus());
-
-            Console.WriteLine($"CQRS added");
-            return serivces;
-        }
-
-        public static IApplicationBuilder UseCqrs(this IApplicationBuilder app)
-        {
-            app.UseServiceProviderActivator();
-            return app;
-        }
-
-        public static IServiceCollection AddCustomerDenormalizer(this IServiceCollection collection, IConfiguration config)
-        {
-            string url = config["CustomerDatabase:MongoDb:Host"];
-            string db = config["CustomerDatabase:MongoDb:Name"];
-            IMongoDatabase eventDb = new MongoClient(url).GetDatabase(db);
-
-            IMongoDatabase readDb = GetReadDatabaseMongoDatabase(config, url);
-
-            var deconfig = new DenormalizerConfiguration()
-                .SetDenormalizerAssemblies(typeof(CustomerDenormalizer).Assembly)
-                .SetMongoEventPositionGateway(readDb)
-                .SetMongoDbEventSubscriber(eventDb)
-                .SetServiceProviderDenormalizerActivator();
-
-            collection.AddDenormalizers(deconfig);
-
-            var ctx = new DenormalizerContext(readDb);
-            collection.AddSingleton<IDenormalizerContext>(ctx);
-            return collection;
-        }
-
-
-        private static IMongoDatabase GetReadDatabaseMongoDatabase(IConfiguration config, string url)
-        {
-            string readDburl = config["CustomerDatabase:MongoDb:Host"];
-            string Readdb = config["CustomerDatabase:MongoDb:Name"];
-
-            IMongoDatabase readDb = new MongoClient(url).GetDatabase(Readdb);
-            return readDb;
-        }
-
-        public static async Task<IApplicationBuilder> UseCustomerDenormalizerAsync(this IApplicationBuilder app)
-        {
-            var cfg = app.ApplicationServices.GetRequiredService<DenormalizerConfiguration>();
-            app.UseServiceProviderActivator();
-            var foo = cfg.Activator as ServiceCollectionActivator;
-
-            foo.UseProvider(app.ApplicationServices);
-
-            EventDenormalizer denormalizer = app.UseConvetionBasedDenormalizer();
-
-            await denormalizer.StartAsync(TimeSpan.FromMilliseconds(250));
-
-            return app;
+            using var registration = stoppingToken.Register(subscriber.Stop);
+            await projection.StartAsync(TimeSpan.FromMilliseconds(250));
         }
     }
 }

@@ -20,13 +20,16 @@ namespace BE.CQRS.Domain.Events.Handlers
 
         public MethodInfo Method { get; }
 
-        public bool Background { get;  }
+        internal HandlerInvoker Invoker { get; }
+
+        public bool Background { get; }
 
         private EventHandlerMethod(TypeInfo parentType, MethodInfo method, TypeInfo eventTypeInfo, bool awaitable,bool background)
         {
             Awaitable = awaitable;
             EventTypeInfo = eventTypeInfo;
             Method = method;
+            Invoker = new HandlerInvoker(method, awaitable);
             ParentType = parentType;
             Background = background;
         }

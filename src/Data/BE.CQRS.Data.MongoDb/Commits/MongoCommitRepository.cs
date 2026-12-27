@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading;
@@ -114,22 +113,20 @@ namespace BE.CQRS.Data.MongoDb.Commits
             return Enumerate(query);
         }
 
-        public async Task<long> GetVersion(string type, string id)
+        public Task<long> GetVersion(string type, string id) => GetVersion(type, id, null);
+
+        private async Task<long> GetVersion(string type, string id, IClientSessionHandle session)
         {
-            FilterDefinition<EventCommit> query = CommitFilters.ByAggregate(type, id);
-
-            List<EventCommit> commits = await Collection
-                .Find(query)
-                .ToListAsync();
-
-            if (commits == null || commits.Count == 0)
+            var query = CommitFilters.ByAggregate(type, id);
+            var find = session == null ? Collection.Find(query) : Collection.Find(session, query);
+            using var cursor = await find.ToCursorAsync();
+            long count = 0;
+            while (await cursor.MoveNextAsync())
             {
-                return 0;
+                foreach (var commit in cursor.Current)
+                    count += commit.Events.Count;
             }
-
-            return commits
-                .SelectMany(x => x.Events)
-                .Count();
+            return count;
         }
 
         public async Task<AppendResult> SaveAsync(IDomainObject domainObject, bool versionCheck)
@@ -138,9 +135,10 @@ namespace BE.CQRS.Data.MongoDb.Commits
             AppendResult result;
             try
             {
+                var pending = domainObject.GetUncommittedEvents();
                 Mapper.ToCommit(commit, domainObject.Id, domainObject.GetType(), domainObject.OriginVersion,
                     domainObject.CommitVersion + 1,
-                    domainObject.GetUncommittedEvents().ToList());
+                    pending as IList<IEvent> ?? pending.ToList());
 
                 if (commit.Events.Count == 0)
                 {
@@ -162,81 +160,45 @@ namespace BE.CQRS.Data.MongoDb.Commits
 
         private async Task<AppendResult> InsertEvent(EventCommit commit, bool versionCheck)
         {
-            IClientSessionHandle session = null;
-            if (UseTransactions)
-            {
-                session = await Database.Client.StartSessionAsync(new ClientSessionOptions());
-                session.StartTransaction(new TransactionOptions());
-            }
-
-            var watch = Stopwatch.StartNew();
-            commit.Ordinal = await identifier.Next("commit");
-
-            AppendResult result = AppendResult.NoUpdate;
+            using var session = UseTransactions ? await Database.Client.StartSessionAsync() : null;
+            session?.StartTransaction();
             try
             {
-                var currentVersion = await GetVersion(commit.AggregateType, commit.AggregateId);
-
+                var currentVersion = await GetVersion(commit.AggregateType, commit.AggregateId, session);
                 if (versionCheck && currentVersion != commit.ExpectedPreviousVersion)
                 {
-                    logger.LogWarning("Event Version check requested and version was wrong . was: {0} expected: {1}",
-                        currentVersion, commit.ExpectedPreviousVersion);
-
-                    //TODO If version check throw exception!
-                    result = AppendResult.WrongVersion(commit.VersionCommit);
+                    logger.LogWarning("Expected stream version {Expected}, found {Current}",
+                        commit.ExpectedPreviousVersion, currentVersion);
+                    return AppendResult.WrongVersion(currentVersion);
                 }
 
+                commit.Ordinal = await identifier.Next("commit", session);
                 commit.VersionCommit = currentVersion + commit.Events.Count;
-
-                await Collection.InsertOneAsync(commit);
-                result = new AppendResult(commit.Id.ToString(), false, commit.VersionCommit, "SUCCESS");
-            }
-            catch (MongoWriteException e)
-            {
-                if (e.Message.Contains("E11000 duplicate key"))
+                if (session == null)
                 {
-                    result = AppendResult.WrongVersion(commit.VersionCommit);
+                    await Collection.InsertOneAsync(commit);
                 }
                 else
                 {
-                    logger.LogError(e, "Error when saving a commit for {type} {id}", commit.AggregateType,
-                        commit.AggregateId);
-
-                    throw;
-                }
-            }
-            finally
-            {
-                await CommitOrAbortTx(session, result);
-                watch.Stop();
-                logger.LogDebug("{Count} events for {Type} - {Id} handled. Result: {Result}.", commit.Events.Count,
-                    commit.AggregateType, commit.AggregateId, result.CommitId);
-            }
-
-            return result;
-        }
-
-        private static async Task CommitOrAbortTx(IClientSessionHandle session, AppendResult result)
-        {
-            if (session != null)
-            {
-                if (result.HadWrongVersion || string.IsNullOrWhiteSpace(result.CommitId) || result.CurrentVersion <= 0)
-                {
-                    await session.AbortTransactionAsync();
-                }
-                else
-                {
+                    await Collection.InsertOneAsync(session, commit);
                     await session.CommitTransactionAsync();
                 }
 
-                session.Dispose();
+                return new AppendResult(commit.Id.ToString(), false, commit.VersionCommit, "SUCCESS");
+            }
+            catch (MongoWriteException error) when (error.WriteError?.Category == ServerErrorCategory.DuplicateKey)
+            {
+                return AppendResult.WrongVersion(await GetVersion(commit.AggregateType, commit.AggregateId));
+            }
+            finally
+            {
+                if (session?.IsInTransaction == true)
+                    await session.AbortTransactionAsync();
             }
         }
 
-        private IAsyncEnumerable<EventCommit> Enumerate(FilterDefinition<EventCommit> query)
-        {
-            return Enumerate(query);
-        }
+        private IAsyncEnumerable<EventCommit> Enumerate(FilterDefinition<EventCommit> query) =>
+            Enumerate(query, EnumerateDirection.Ascending, null, CancellationToken.None);
 
         private async IAsyncEnumerable<EventCommit> Enumerate(FilterDefinition<EventCommit> query,
             EnumerateDirection direction, int? limit,
@@ -277,7 +239,7 @@ namespace BE.CQRS.Data.MongoDb.Commits
                 find = find.Limit(limit);
             }
 
-            IAsyncCursor<EventCommit> cursor = await find
+            using IAsyncCursor<EventCommit> cursor = await find
                 .ToCursorAsync(token);
 
             while (await cursor.MoveNextAsync(token) && !token.IsCancellationRequested)

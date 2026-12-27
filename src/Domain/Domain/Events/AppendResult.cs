@@ -22,7 +22,7 @@
 
         public static AppendResult WrongVersion(long version)
         {
-            return new AppendResult("",true, 0,"Wrong Version");
+            return new AppendResult("",true, version, "Wrong Version");
         }
     }
 }

@@ -6,14 +6,14 @@ status: proposed
 author: "OpenAI Codex"
 owner: "BoasE"
 createdDateTime: "2026-12-27T11:47:48Z"
-timestamp: "2026-12-27T11:47:48Z"
+timestamp: "2026-12-27T18:03:38Z"
 ---
 
 # ADR-009 — C# conventions
 
 ## Decision
 
-Follow local C# 14 conventions. Make nullability and failure behavior explicit. Prefer constructor injection,
+Follow local C# 15 conventions. Make nullability and failure behavior explicit. Prefer constructor injection,
 cancellation-aware async I/O and structured logging without sensitive values. Keep service resolution in composition
 code.
 

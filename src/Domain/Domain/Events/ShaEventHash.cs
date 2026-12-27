@@ -1,32 +1,38 @@
 using System;
-using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 
-namespace BE.CQRS.Domain.Events
+namespace BE.CQRS.Domain.Events;
+
+public sealed class ShaEventHash : IEventHash
 {
-    public sealed class ShaEventHash : IEventHash
+    private readonly string secret;
+
+    public ShaEventHash(string secret)
     {
-        private readonly SHA256 algorithm = SHA256.Create();
+        this.secret = secret;
+    }
 
-        private readonly string secret;
+    public byte[] Hash(string body)
+    {
+        var digest = new byte[SHA256.HashSizeInBytes];
+        WriteHash(body, digest);
+        return digest;
+    }
 
-        public ShaEventHash(string secret)
-        {
-            this.secret = secret;
-        }
+    public string HashString(string body)
+    {
+        Span<byte> digest = stackalloc byte[SHA256.HashSizeInBytes];
+        WriteHash(body, digest);
+        return Convert.ToHexString(digest);
+    }
 
-        public byte[] Hash(string body)
-        {
-            var content = Encoding.UTF8.GetBytes(body + secret);
-            return algorithm.ComputeHash(content);
-        }
-
-        public string HashString(string body)
-        {
-            var b = Hash(body);
-
-            return BitConverter.ToString(b).Replace("-", "");
-        }
+    private void WriteHash(string body, Span<byte> digest)
+    {
+        var content = body + secret;
+        var length = Encoding.UTF8.GetByteCount(content);
+        Span<byte> bytes = length <= 512 ? stackalloc byte[length] : new byte[length];
+        Encoding.UTF8.GetBytes(content, bytes);
+        SHA256.HashData(bytes, digest);
     }
 }

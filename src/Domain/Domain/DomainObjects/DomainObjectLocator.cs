@@ -42,7 +42,9 @@ namespace BE.CQRS.Domain.DomainObjects
 
             var kind = CreateAttributeType.IsAssignableFrom(attribType.GetTypeInfo())
                 ? CommandMethodMappingKind.Create
-                : CommandMethodMappingKind.Update;
+                : attribType == typeof(UpdateWithoutHistoryAttribute)
+                    ? CommandMethodMappingKind.UpdateWithoutHistory
+                    : CommandMethodMappingKind.Update;
 
             bool awaitable = TaskType.IsAssignableFrom(nfo.ReturnType.GetTypeInfo());
 
@@ -82,11 +84,9 @@ namespace BE.CQRS.Domain.DomainObjects
 
         private static Type GetBehaviorAttribute(MethodInfo method)
         {
-            // Materialize to list once to avoid multiple enumeration and allow indexing if needed
-            var attrs = new List<CustomAttributeData>(method.CustomAttributes);
-            for (int i = 0; i < attrs.Count; i++)
+            foreach (var attribute in method.CustomAttributes)
             {
-                var attrType = attrs[i].AttributeType;
+                var attrType = attribute.AttributeType;
                 if (IsBehaviorAttribute(attrType))
                     return attrType;
             }

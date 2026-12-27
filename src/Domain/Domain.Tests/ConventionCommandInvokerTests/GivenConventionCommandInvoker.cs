@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Threading.Tasks;
 using BE.CQRS.Domain.Conventions;
 using BE.CQRS.Domain.DomainObjects;
 using BE.CQRS.Domain.Events;
@@ -7,46 +8,48 @@ using FakeItEasy;
 using Tests.Fakes;
 using Xunit;
 
-namespace BE.CQRS.Domain.Tests.ConventionCommandInvokerTests
+namespace BE.CQRS.Domain.Tests.ConventionCommandInvokerTests;
+
+public class GivenConventionCommandInvoker
 {
-    public class GivenConventionCommandInvoker
+    private readonly IDomainObjectRepository repository = A.Fake<IDomainObjectRepository>();
+    private readonly CreateCommandSecond command = new() { DomainObjectId = "customer-1" };
+
+    [Fact]
+    public void MissingRepositoryIsRejected()
     {
-        protected ConventionCommandInvoker GetSut(IDomainObjectRepository repo)
-        {
-            var sut = new ConventionCommandInvoker(repo, new NoopLoggerFactory());
-            return sut;
-        }
+        Assert.Throws<ArgumentNullException>(() => new ConventionCommandInvoker(null, new NoopLoggerFactory()));
+    }
 
-        [Fact]
-        public void ItThrowsWhenRepoIsNull()
-        {
-            Assert.Throws<ArgumentNullException>(() => GetSut(null));
-        }
+    [Fact]
+    public async Task ConflictRetriesWithAFreshObjectAndStopsAfterSuccess()
+    {
+        A.CallTo(() => repository.SaveAsync(A<SampleDomainObject>._, true))
+            .ReturnsNextFromSequence(AppendResult.WrongVersion(2), new AppendResult("ok", false, 3, ""));
 
-        [Fact]
-        public void Nothing()
-        {
-            var repo = A.Fake<IDomainObjectRepository>();
+        await InvokeCreate();
 
-            ConventionCommandInvoker sut = GetSut(repo);
+        A.CallTo(() => repository.New(typeof(SampleDomainObject), command.DomainObjectId))
+            .MustHaveHappenedTwiceExactly();
+    }
 
-            Type type = typeof(FakeObject);
-            var cmd = new SampleCommand();
-        }
+    [Fact]
+    public async Task PersistentConflictReportsTheDatabaseVersionAfterTenAttempts()
+    {
+        A.CallTo(() => repository.SaveAsync(A<SampleDomainObject>._, true)).Returns(AppendResult.WrongVersion(42));
 
-        [Fact]
-        [Trait("Category","Transactions")]
-        public void ItThrowsAtEndOfRetries()
-        {
-            var repo = A.Fake<IDomainObjectRepository>();
-            A.CallTo(() => repo.SaveAsync(A<IDomainObject>.Ignored, A<bool>.Ignored))
-                .Returns(AppendResult.WrongVersion(2));
+        var conflict = await Assert.ThrowsAsync<VersionConflictException>(InvokeCreate);
 
-            ConventionCommandInvoker sut = GetSut(repo);
-            
-            var cmd = new SampleCommand();
+        A.CallTo(() => repository.SaveAsync(A<SampleDomainObject>._, true)).MustHaveHappened(10, Times.Exactly);
+        Assert.Equal(42, conflict.DbVersion);
+    }
 
-            
-        }
+    private Task InvokeCreate()
+    {
+        var type = typeof(SampleDomainObject);
+        A.CallTo(() => repository.New(type, command.DomainObjectId))
+            .ReturnsLazily(() => new SampleDomainObject(command.DomainObjectId));
+        var sut = new ConventionCommandInvoker(repository, new NoopLoggerFactory());
+        return sut.InvokeAndSaveAsync(type, command, new DomainObjectLocator().ResolveConventionalMethods(type));
     }
 }

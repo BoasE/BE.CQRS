@@ -22,7 +22,7 @@ namespace BE.CQRS.Domain.Tests.DomainObjectTests
         {
             IReadOnlyCollection<IEvent> pending = sut.GetUncommittedEvents();
 
-            Assert.Equal(0, pending.Count);
+            Assert.Empty(pending);
         }
 
         [Fact]

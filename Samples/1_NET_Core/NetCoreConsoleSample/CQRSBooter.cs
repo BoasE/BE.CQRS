@@ -26,7 +26,7 @@ namespace NetCoreConsoleSample
         public static IServiceCollection AddEventSource(this IServiceCollection services)
         {
             var cfg = new EventSourceConfiguration()
-                .SetEventSecret("232") //Your secret key which is used to sign the vents
+                .SetEventSecret(System.Environment.GetEnvironmentVariable("Events__Secret")) //Your secret key which is used to sign the vents
                 .SetDomainObjectAssemblies(typeof(Customer).Assembly); //Tell the place where your domainobjects are
 
             services
@@ -43,7 +43,7 @@ namespace NetCoreConsoleSample
         public static IServiceCollection AddDenormalizer(this IServiceCollection services)
         {
             DenormalizerConfiguration config = new DenormalizerConfiguration()
-                .SetDenormalizerAssemblies(typeof(Customer).Assembly);
+                .SetDenormalizerAssemblies(typeof(CQRSBooter).Assembly);
 
             services
                 .AddServiceProviderDenormalizerActivator()

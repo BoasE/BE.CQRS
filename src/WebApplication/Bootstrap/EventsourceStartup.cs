@@ -16,7 +16,7 @@ namespace WebApplication.Bootstrap
         public static IServiceCollection AddCqrs(this IServiceCollection services, IConfiguration config)
         {
        
-            string eventSecret = "0mDJVERJ34e4qLC6JYvT!$_d#+54d";
+            string eventSecret = config["events:secret"];
             var esconfig = new EventSourceConfiguration()
                 .SetEventSecret(eventSecret)
                 .SetDomainObjectAssemblies(typeof(DomainObjectSample).Assembly);

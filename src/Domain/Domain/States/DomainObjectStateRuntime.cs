@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.InteropServices;
 using BE.CQRS.Domain.Commands;
 using BE.CQRS.Domain.Configuration;
 using BE.CQRS.Domain.DomainObjects;
@@ -37,12 +38,20 @@ namespace BE.CQRS.Domain.States
             return Policy(typeof(T), command, includeUncommitted);
         }
 
-        private readonly Type commandPolicyType = typeof(CommandPolicyBase<>);
+        private static bool IsCommandPolicy(Type policy)
+        {
+            for (var type = policy; type != null; type = type.BaseType)
+            {
+                if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(CommandPolicyBase<>))
+                    return true;
+            }
+            return false;
+        }
 
         public bool Policy(Type policy, ICommand command, bool includeUncommitted)
         {
             PolicyBase state;
-            if (commandPolicyType.IsAssignableFrom(policy))
+            if (IsCommandPolicy(policy))
                 state = Activator.CreateInstance(policy, command) as PolicyBase;
             else
                 state = Activator.CreateInstance(policy) as PolicyBase;
@@ -57,11 +66,6 @@ namespace BE.CQRS.Domain.States
 
         public T State<T>(bool excludeUncommitted) where T : class, IState
         {
-            return StateInternal<T>(excludeUncommitted);
-        }
-
-        private T StateInternal<T>(bool excludeUncommitted) where T : class, IState
-        {
             var state = diContext.StateActivator.ResolveState<T>();
 
             ExecuteState(excludeUncommitted, state);
@@ -71,22 +75,38 @@ namespace BE.CQRS.Domain.States
 
         private void ExecuteState(bool excludeUncommitted, IState state)
         {
-            var events = new List<IEvent>(domainObject.GetCommittedEvents());
+            var committed = domainObject.GetCommittedEvents();
+            var pending = excludeUncommitted ? null : domainObject.GetUncommittedEvents();
+            var snapshot = new List<IEvent>(committed.Count + (pending?.Count ?? 0));
+            snapshot.AddRange(committed);
+            if (pending != null)
+                snapshot.AddRange(pending);
 
-            if (!excludeUncommitted)
-                events.AddRange(domainObject.GetUncommittedEvents());
+            var required = stateToEventMapper.ResolveRequiredEvents(state);
+            if (required is { Count: > 0 })
+                FilterForRequiredEvents(snapshot, required.ToArray());
 
-            state.Execute(FilterForRequiredEvents(state, events));
+            state.Execute(snapshot);
         }
 
-        private IEnumerable<IEvent> FilterForRequiredEvents(IState state, IEnumerable<IEvent> events)
+        // Compact the private snapshot before any state callback can observe it.
+        private static void FilterForRequiredEvents(List<IEvent> snapshot, ReadOnlySpan<Type> required)
         {
-            ISet<Type> requiredEventTypes = stateToEventMapper.ResolveRequiredEvents(state);
+            var events = CollectionsMarshal.AsSpan(snapshot);
+            var kept = 0;
+            foreach (var entry in events)
+            {
+                foreach (var type in required)
+                {
+                    if (!type.IsInstanceOfType(entry))
+                        continue;
 
-            if (requiredEventTypes == null || requiredEventTypes.Count <= 0)
-                return events;
+                    events[kept++] = entry;
+                    break;
+                }
+            }
 
-            return events.Where(x => requiredEventTypes.Any(required => required.IsInstanceOfType(x)));
+            snapshot.RemoveRange(kept, snapshot.Count - kept);
         }
     }
 }

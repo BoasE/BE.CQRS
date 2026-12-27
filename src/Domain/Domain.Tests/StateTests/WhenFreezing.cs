@@ -35,7 +35,7 @@ namespace BE.CQRS.Domain.Tests.StateTests
         [Fact]
         public void FrozenIsTrue()
         {
-            Assert.Equal(true, State.IsFrozen);
+            Assert.True(State.IsFrozen);
         }
     }
 }

@@ -8,7 +8,7 @@ namespace BE.CQRS.Domain.Events
 {
     public sealed class EventHeader
     {
-        private readonly ConcurrentDictionary<string, string> values = new ConcurrentDictionary<string, string>();
+        private readonly ConcurrentDictionary<string, string> values;
 
         [JsonIgnore] public int Count => values.Count;
 
@@ -22,6 +22,7 @@ namespace BE.CQRS.Domain.Events
 
         public EventHeader()
         {
+            values = new(concurrencyLevel: 1, capacity: 11);
         }
 
         public EventHeader SetAggregateId(string id)
@@ -38,14 +39,14 @@ namespace BE.CQRS.Domain.Events
 
         public EventHeader(IDictionary<string, string> dictionary)
         {
-            values = new ConcurrentDictionary<string, string>(dictionary);
+            values = new ConcurrentDictionary<string, string>(1, dictionary, StringComparer.Ordinal);
         }
 
         public void ApplyEventHeader(EventHeader other)
         {
             foreach (KeyValuePair<string, string> entry in other.values)
             {
-                values.AddOrUpdate(entry.Key, entry.Value, (a, b) => entry.Value);
+                values[entry.Key] = entry.Value;
             }
         }
 

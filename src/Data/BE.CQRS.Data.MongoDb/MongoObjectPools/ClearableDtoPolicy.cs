@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable enable annotations
+using System;
 using Microsoft.Extensions.ObjectPool;
 
 namespace BE.CQRS.Data.MongoDb.MongoObjectPools;
@@ -8,30 +9,21 @@ internal sealed class ClearableDtoPolicy<T> : IPooledObjectPolicy<T>
 {
     private readonly Func<T> factory;
 
-    public ClearableDtoPolicy()
+    public ClearableDtoPolicy() : this(static () => new T())
     {
-        factory = () =>
-        {
-            var result = new T();
-
-            result.Clear();
-            return result;
-        };
     }
 
     public ClearableDtoPolicy(Func<T> objectFactory)
     {
-
-        factory = () =>
-        {
-            var result = objectFactory();
-
-            result.Clear();
-            return result;
-        };
+        factory = objectFactory;
     }
 
-    public T Create() => factory();
+    public T Create()
+    {
+        var result = factory();
+        result.Clear();
+        return result;
+    }
 
     public bool Return(T? obj)
     {

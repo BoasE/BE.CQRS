@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Reflection;
-using System.Threading;
+using System.Collections.Concurrent;
 using System.Threading.Tasks;
 using BE.CQRS.Domain.Denormalization;
 using BE.FluentGuard;
@@ -11,125 +11,79 @@ using Microsoft.Extensions.Logging;
 
 namespace BE.CQRS.Domain.Events.Handlers
 {
-    public sealed class ConventionEventHandler : IEventHandler
+    public sealed class ConventionEventHandler : IEventHandlerPipeline
     {
-        private static readonly EventHandlerInvoker Invoker = new EventHandlerInvoker();
-        private static readonly IDenormalizerLocator Locator = new DenormalizerLocator();
-        private static readonly IEventMethodConvetion EventMethodConvetion = new OnPrefixEventMethodConvetion();
-
-        private readonly Denormalizer[] denormalizers;
-        private readonly Dictionary<TypeInfo, object> normalizerInstances = new Dictionary<TypeInfo, object>();
-        private readonly Func<Type, object> normalizerFactory;
-        private readonly EventHandlerRegistry mapping = new EventHandlerRegistry();
+        private static readonly DenormalizerLocator Locator = new();
+        private static readonly OnPrefixEventMethodConvetion Convention = new();
+        private readonly EventHandlerRegistry registry = new();
+        private readonly Dictionary<TypeInfo, object> instances = new();
+        private readonly ConcurrentDictionary<Type, Binding[]> resolvedMappings = new();
         private readonly ILogger logger;
+        private readonly IBackgroundEventQueue backgroundEventQueue;
 
-        private readonly IBackgroundEventQueue backgroundEventQueue = null;
-        public int HandlerCount => denormalizers.Length;
+        private readonly record struct Binding(object Instance, EventHandlerMethod Method);
 
-        public ConventionEventHandler(DenormalizerDiContext diContext, ILogger<ConventionEventHandler> logger, IBackgroundEventQueue backgroundEventQueue = null,
-            params Assembly[] projectors) // TODO Unify to one constructor
+        public int HandlerCount => instances.Count;
+
+        public ConventionEventHandler(DenormalizerDiContext diContext, ILogger<ConventionEventHandler> logger,
+            IBackgroundEventQueue backgroundEventQueue = null, params Assembly[] projectors)
+            : this(diContext.DenormalizerActivator.ResolveDenormalizer, projectors)
         {
-            Precondition.For(projectors, nameof(projectors))
-                .NotNull()
-                .True(x => x.Any(), "No projector assemblies were passed!");
-
-            normalizerFactory = diContext.DenormalizerActivator.ResolveDenormalizer;
-
-            IEnumerable<Denormalizer> foundDenormalizers = projectors.SelectMany(i => Locator.DenormalizerFromAsm(i));
-            List<Denormalizer> denormalizersWithMethods = ProcessDenormalizerMethods(foundDenormalizers);
-
             this.backgroundEventQueue = backgroundEventQueue;
             this.logger = logger;
-            denormalizers = denormalizersWithMethods.ToArray();
-            LogStartInfo();
+            logger?.LogInformation("Bound {Count} denormalizers with {BackgroundCount} background methods",
+                HandlerCount, registry.BackgroundMethodCount);
         }
 
         public ConventionEventHandler(Func<Type, object> factory, params Assembly[] projectors)
         {
-            Precondition.For(projectors, nameof(projectors)).NotNull().True(x => x.Any());
-
-            normalizerFactory = factory;
-            IEnumerable<Denormalizer> foundDenormalizers = projectors.SelectMany(i => Locator.DenormalizerFromAsm(i));
-
-            List<Denormalizer> denormalizersWithMethods = ProcessDenormalizerMethods(foundDenormalizers);
-
-            denormalizers = denormalizersWithMethods.ToArray();
-            LogStartInfo();
-        }
-
-        private void LogStartInfo()
-        {
-            if (logger != null)
+            Precondition.For(projectors, nameof(projectors)).NotNull().True(x => x.Length > 0);
+            foreach (var projector in projectors.Distinct().SelectMany(Locator.DenormalizerFromAsm))
             {
-                logger.LogInformation($"Bound {denormalizers.Length} denormalizers and {mapping.Count} methods - {mapping.BackgroundMethodCount} background methods");
-            }
-        }
-
-        private List<Denormalizer> ProcessDenormalizerMethods(IEnumerable<Denormalizer> foundDenormalizers)
-        {
-            var denormalizersWithMethods = new List<Denormalizer>();
-            foreach (Denormalizer denormalizer in foundDenormalizers)
-            {
-                EventHandlerMethod[] methods = EventMethodConvetion.ResolveEventMethods(denormalizer.Type).ToArray();
-
-                if (methods.Length <= 0)
+                var methods = Convention.ResolveEventMethods(projector.Type).ToArray();
+                if (methods.Length == 0)
                     continue;
 
-                normalizerInstances.Add(denormalizer.Type.GetTypeInfo(), normalizerFactory(denormalizer.Type));
-
-                denormalizersWithMethods.Add(denormalizer);
-
-                mapping.Add(methods);
+                instances.Add(projector.Type.GetTypeInfo(), factory(projector.Type));
+                registry.Add(methods);
             }
-
-            return denormalizersWithMethods;
         }
 
         public async Task HandleAsync(IEvent @event)
         {
             var type = @event.GetType();
-            var denormalizerGroups = mapping
-                .Resolve(type)
-                .GroupBy(x => x.ParentType)
-                .ToList();
-
-            var watch = Stopwatch.StartNew();
-            foreach (IGrouping<TypeInfo, EventHandlerMethod> denormailzer in denormalizerGroups)
+            var bindings = resolvedMappings.GetOrAdd(type, static (key, handler) => handler.ResolveMappings(key), this);
+            var start = Stopwatch.GetTimestamp();
+            foreach (var binding in bindings)
             {
-                KeyValuePair<TypeInfo, object> instance =
-                    normalizerInstances.Single(x => x.Key.Equals(denormailzer.Key));
-
-                foreach (EventHandlerMethod method in denormailzer)
-                {
-                    if (method.Background && backgroundEventQueue != null)
-                    {
-                        var task = SafeInvoke(@event, @method, instance.Value);
-                        await backgroundEventQueue.QueueBackgroundWorkItemAsync(x => task);
-                    }
-                    else
-                    {
-                        await SafeInvoke(@event, method, instance.Value);
-                    }
-                }
+                if (binding.Method.Background && backgroundEventQueue != null)
+                    await QueueAsync(@event, binding);
+                else
+                    await SafeInvoke(@event, binding.Method, binding.Instance);
             }
 
-            watch.Stop();
-            logger?.LogTrace("\"{type.FullName}\" handled in {watch.ElapsedMilliseconds}ms", type.FullName,
-                watch.ElapsedMilliseconds);
+            if (logger?.IsEnabled(LogLevel.Trace) == true)
+                logger.LogTrace("Handled {Type} in {ElapsedMs} ms", type, Stopwatch.GetElapsedTime(start).TotalMilliseconds);
         }
 
-        private async Task SafeInvoke(IEvent @event, EventHandlerMethod method,
-            object instance)
+        private Binding[] ResolveMappings(Type type) =>
+            registry.ResolveMappings(type)
+                .GroupBy(method => method.ParentType)
+                .SelectMany(group => group.Select(method => new Binding(instances[group.Key], method)))
+                .ToArray();
+
+        private Task QueueAsync(IEvent @event, Binding binding) =>
+            backgroundEventQueue.QueueBackgroundWorkItemAsync(_ => SafeInvoke(@event, binding.Method, binding.Instance));
+
+        private async Task SafeInvoke(IEvent @event, EventHandlerMethod method, object instance)
         {
             try
             {
-                await Invoker.InvokeAsync(@event, method, instance);
+                await method.Invoker.InvokeAsync(instance, @event);
             }
-            catch (Exception err)
+            catch (Exception error) when (logger != null)
             {
-                string msg = $"Error in event handler {err.Message} when handling {@event.GetType().FullName}";
-
-                logger.LogError(err, msg);
+                logger.LogError(error, "Error handling {EventType} in {Handler}", @event.GetType(), method.ParentType);
             }
         }
     }

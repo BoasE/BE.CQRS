@@ -100,6 +100,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "guides", "guides", "{BCCF75
 	ProjectSection(SolutionItems) = preProject
 		specs\guides\kiro.html = specs\guides\kiro.html
 		specs\guides\records.html = specs\guides\records.html
+		specs\guides\cqrs.html = specs\guides\cqrs.html
+		specs\guides\AllocationProbe.cs = specs\guides\AllocationProbe.cs
 	EndProjectSection
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "idr", "idr", "{58AB99B3-F6EF-4409-91CD-21A18EA24AC2}"
@@ -109,6 +111,13 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "idr", "idr", "{58AB99B3-F6E
 		specs\idr\README.md = specs\idr\README.md
 		specs\idr\llms-full.txt = specs\idr\llms-full.txt
 		specs\idr\llms.txt = specs\idr\llms.txt
+		specs\idr\IDR-003-write-conflicts.md = specs\idr\IDR-003-write-conflicts.md
+		specs\idr\IDR-004-convention-routing.md = specs\idr\IDR-004-convention-routing.md
+		specs\idr\IDR-005-subscriber-replay.md = specs\idr\IDR-005-subscriber-replay.md
+		specs\idr\IDR-006-background-delivery.md = specs\idr\IDR-006-background-delivery.md
+		specs\idr\IDR-007-concurrent-append.md = specs\idr\IDR-007-concurrent-append.md
+		specs\idr\IDR-008-projection-failures.md = specs\idr\IDR-008-projection-failures.md
+		specs\idr\IDR-009-legacy-builds.md = specs\idr\IDR-009-legacy-builds.md
 	EndProjectSection
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "work", "work", "{4627F998-EEDF-44B8-AE6B-4506DE7500E3}"

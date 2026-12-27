@@ -2,7 +2,7 @@
 using System.Linq;
 using System.Reflection;
 using BE.CQRS.Domain.Commands;
-using BE.CQRS.Domain.DomainObjects;
+using BE.CQRS.Domain.Conventions;
 using BE.CQRS.Domain.Events;
 using BE.CQRS.Domain.Serialization;
 using BE.CQRS.Domain.States;
@@ -56,12 +56,12 @@ namespace BE.CQRS.Domain.Configuration
         public static IServiceCollection AddConventionBasedInMemoryCommandBus(
             this IServiceCollection services, EventSourceConfiguration config)
         {
-            services.AddSingleton<EventSourceConfiguration>(config);
-            services.AddSingleton<ICommandBus>(x => InMemoryCommandBus.CreateConventionCommandBus(
-                x.GetRequiredService<IDomainObjectRepository>(),
-                x.GetRequiredService<ILoggerFactory>(),
-                x.GetRequiredService<EventSourceConfiguration>()));
-
+            services.AddSingleton(config);
+            services.TryAddSingleton<ICommandPipeline>(provider => ConventionCommandPipeline.CreateDefault(
+                provider.GetRequiredService<IDomainObjectRepository>(),
+                provider.GetRequiredService<ILoggerFactory>(),
+                provider.GetRequiredService<EventSourceConfiguration>().DomainObjectAssemblies.ToArray()));
+            services.AddSingleton<ICommandBus, InMemoryCommandBus>();
             return services;
         }
 

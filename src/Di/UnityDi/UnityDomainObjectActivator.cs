@@ -2,7 +2,7 @@
 using System.Reflection;
 using BE.CQRS.Domain.DomainObjects;
 using BE.CQRS.Domain.States;
-using Microsoft.Practices.Unity;
+using Unity;
 
 namespace BE.CQRS.Di.Unity
 {

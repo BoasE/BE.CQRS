@@ -13,14 +13,12 @@ namespace BE.CQRS.Domain.Conventions
 {
     public sealed class ConventionCommandPipeline : ICommandPipeline
     {
-        private readonly IDomainObjectLocator locator;
-        private IReadOnlyDictionary<Type, List<CommandMethodMapping>> commandMapping;
-
-        private readonly ConcurrentDictionary<Type, List<CommandMethodMapping>> resolvedMappings = new();
-
+        private readonly CommandMethodMapping[] mappings;
+        private readonly ConcurrentDictionary<Type, HandlerGroup[]> resolvedMappings = new();
         private readonly IConventionCommandInvoker invoker;
-
         private readonly ILogger logger;
+
+        private sealed record HandlerGroup(Type DomainObjectType, IReadOnlyList<CommandMethodMapping> Methods);
 
         public static ConventionCommandPipeline CreateDefault(IDomainObjectRepository repo,
             ILoggerFactory loggerFactory, params Assembly[] asm)
@@ -34,97 +32,40 @@ namespace BE.CQRS.Domain.Conventions
             ILoggerFactory loggerFactory,
             IEnumerable<Assembly> domainObjectAssemblies)
         {
-            this.locator = locator;
             this.invoker = invoker;
             logger = loggerFactory.CreateLogger<ConventionCommandPipeline>();
-            BindDomainObjects(domainObjectAssemblies is ISet<Assembly> list
-                ? list
-                : new HashSet<Assembly>(domainObjectAssemblies));
-        }
-
-        private void BindDomainObjects(ISet<Assembly> domainObjectAssemblies)
-        {
-            var types = locator.ResolveDomainObjects(domainObjectAssemblies).ToList();
-
-            var count = 0;
-
-            var commandMappings = new Dictionary<Type, List<CommandMethodMapping>>();
-
-            foreach (Type domainObjectType in types)
-            {
-                count++;
-
-                IEnumerable<CommandMethodMapping> methodsOfType =
-                    locator.ResolveConventionalMethods(domainObjectType).ToList();
-
-                foreach (CommandMethodMapping method in methodsOfType)
-                {
-                    if (!commandMappings.TryGetValue(method.CommandType, out var list))
-                    {
-                        list = new List<CommandMethodMapping>();
-                        commandMappings.Add(method.CommandType, list);
-                    }
-
-                    list.Add(method);
-                }
-            }
-
-            commandMapping = commandMappings;
-
-            var assemblyCount = domainObjectAssemblies.Count;
-            logger.LogInformation("Found {count} DomainObjects in {assemblyCount} assemblies", count, assemblyCount);
+            var assemblies = domainObjectAssemblies.ToHashSet();
+            var types = locator.ResolveDomainObjects(assemblies).ToArray();
+            mappings = types.SelectMany(locator.ResolveConventionalMethods).ToArray();
+            logger.LogInformation("Found {Count} domain objects in {AssemblyCount} assemblies",
+                types.Length, assemblies.Count);
         }
 
         public Task ExecuteAsync(ICommand cmd)
         {
             Precondition.For(cmd, nameof(cmd)).IsValidCommand();
+            var groups = resolvedMappings.GetOrAdd(cmd.GetType(), static (type, pipeline) =>
+                pipeline.ResolveMappings(type), this);
 
-            Type type = cmd.GetType();
+            if (groups.Length == 0)
+                return Task.CompletedTask;
+            if (groups.Length == 1)
+                return Invoke(groups[0], cmd);
 
-            List<CommandMethodMapping> mapping = resolvedMappings.GetOrAdd(type, ResolveMappings);
-
-            int mappingCount = mapping.Count;
-            logger.LogTrace("Executing command \"{type}\" for {mappingCount} recievers", type, mappingCount);
-
-            // Group by DomainObjectType ohne LINQ
-            var groups = new Dictionary<Type, List<CommandMethodMapping>>();
-            foreach (var m in mapping)
-            {
-                if (!groups.TryGetValue(m.DomainObjectType, out var list))
-                {
-                    list = new List<CommandMethodMapping>();
-                    groups.Add(m.DomainObjectType, list);
-                }
-
-                list.Add(m);
-            }
-
-            var tasks = new List<Task>(groups.Count);
-            foreach (var kvp in groups)
-            {
-                tasks.Add(invoker.InvokeAndSaveAsync(kvp.Key, cmd, kvp.Value));
-            }
+            var tasks = new Task[groups.Length];
+            for (var i = 0; i < groups.Length; i++)
+                tasks[i] = Invoke(groups[i], cmd);
 
             return Task.WhenAll(tasks);
         }
 
-        private List<CommandMethodMapping> ResolveMappings(Type commandType)
-        {
-            TypeInfo nfo = commandType.GetTypeInfo();
+        private Task Invoke(HandlerGroup group, ICommand command) =>
+            invoker.InvokeAndSaveAsync(group.DomainObjectType, command, group.Methods);
 
-            var result = new List<CommandMethodMapping>();
-            foreach (var kvp in commandMapping)
-            {
-                if (nfo.IsAssignableFrom(kvp.Key.GetTypeInfo()))
-                {
-                    // Add all target mappings
-                    var list = kvp.Value;
-                    for (int i = 0; i < list.Count; i++)
-                        result.Add(list[i]);
-                }
-            }
-
-            return result;
-        }
+        private HandlerGroup[] ResolveMappings(Type commandType) =>
+            mappings.Where(method => method.CommandType.IsAssignableFrom(commandType))
+                .GroupBy(method => method.DomainObjectType)
+                .Select(group => new HandlerGroup(group.Key, Array.AsReadOnly(group.ToArray())))
+                .ToArray();
     }
 }

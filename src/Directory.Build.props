@@ -1,0 +1,6 @@
+﻿<Project>
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <LangVersion>15.0</LangVersion>
+  </PropertyGroup>
+</Project>

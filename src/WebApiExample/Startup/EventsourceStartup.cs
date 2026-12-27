@@ -1,39 +1,28 @@
-using System;
+using BE.CQRS.Data.MongoDb;
+using BE.CQRS.Di.AspCore;
 using BE.CQRS.Domain.Configuration;
+using BE.CQRS.Domain.Denormalization;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using MongoDB.Driver;
 
-namespace WebApiExample.Startup
+namespace WebApiExample.Bootstrap;
+
+public static class EventSourceSetup
 {
-    public static class EventSourceSetup
+    public static IServiceCollection AddCqrs(this IServiceCollection services, IConfiguration config,
+        ILoggerFactory logger)
     {
-        public static IServiceCollection AddCqrs(this IServiceCollection services, IConfiguration config,
-            ILoggerFactory logger)
-        {
-            Console.WriteLine("Adding CQRS...");
-            string eventSecret = "0mDJVERJ34e4qLC6JYvT!$_d#+54d";
-            string url = config["events:host"];
-            string db = config["events:db"];
-
-            services.AddServiceProviderAcitvator();
-            Console.WriteLine($"ES DB: {url} - {db}");
-            IMongoDatabase mongodb = new MongoClient(url).GetDatabase(db);
-
-            EventSourceConfiguration esconfig = new EventSourceConfiguration()
-                .HashEvents(eventSecret)
-                .SetDomainObjectAssemblies(typeof(SampleDomainObject).Assembly)
-                .SetServiceProviderActivator()
-                .SetMongoDomainObjectRepository(mongodb)
-                .SetConventionBasedInMemoryCommandBus();
-
-            esconfig.StateActivator = new ServiceCollectionActivator();
-            esconfig.LoggerFactory = logger;
-            serivces.AddEventSource(esconfig);
-            serivces.AddSingleton(esconfig);
-            Console.WriteLine("CQRS added");
-            return serivces;
-        }
+        var source = new EventSourceConfiguration()
+            .SetEventSecret(config["events:secret"])
+            .SetDomainObjectAssemblies(typeof(SampleDomainObject).Assembly);
+        services.AddSingleton(logger)
+            .AddServiceProviderDomainObjectAcitvator()
+            .AddMongoDomainObjectRepository(() => new MongoClient(config["events:host"]).GetDatabase(config["events:db"]))
+            .AddDenormalization(new DenormalizerConfiguration())
+            .AddConventionBasedInMemoryCommandBus(source)
+            .AddEventSource(source);
+        return services;
     }
 }

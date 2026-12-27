@@ -14,10 +14,10 @@ and persistence provider. The [repository overview](../../README.md#key-concepts
 
 | Outcome for a developer                                             | How to evaluate it                                                                  | Evidence for the proposal                                                                                                         |
 |---------------------------------------------------------------------|-------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------|
-| Register a domain assembly twice without duplicate command handling | Observe one invocation and one binding in the repeated-registration scenario        | [Assembly registration](../Domain/Domain/Conventions/ConventionCommandPipeline.cs#L33-L42)                                 |
+| Register a domain assembly twice without duplicate command handling | Observe one invocation and one binding in the repeated-registration scenario        | [Assembly registration](../Domain/Domain/Conventions/ConventionCommandPipeline.cs)                                 |
 | Restore a domain object from committed history                      | Compare state before a restart and after replay over the same stream                | [Repository](../Domain/Domain/DomainObjectRepositoryBase.cs#L203-L206)                                                            |
 | Rebuild a read model after a projection change                      | Compare projected values from a fresh rebuild and incremental updates               | [Projection rebuild](../Domain/Domain/Denormalization/ProjectionRebuilder.cs#L30-L35)                                             |
-| Integrate a compatible package set in a .NET 10 application         | Restore in a clean consumer and resolve the repository through the sample bootstrap | [Package notes](../Domain/Domain/Domain.csproj#L5-L18) and [bootstrap](../WebApplication/Bootstrap/EventsourceStartup.cs#L27-L32) |
+| Integrate a compatible package set in a .NET 11 application         | Restore in a clean consumer and resolve the repository through the sample bootstrap | [Package notes](../Domain/Domain/Domain.csproj#L5-L18) and [bootstrap](../WebApplication/Bootstrap/EventsourceStartup.cs#L27-L32) |
 
 These are proposed checks. Baselines, release thresholds and priority order remain open.
 The [feature index](fdr/README.md) has no approved FDRs yet. Link future feature acceptance to its own record.
@@ -25,8 +25,8 @@ The [feature index](fdr/README.md) has no approved FDRs yet. Link future feature
 ## Scope and evidence
 
 Commit `c8c9319` addresses duplicate registration. A separate local regression test (`cd556ed`) covers repeated assembly registration.
-The [Domain release notes](../Domain/Domain/Domain.csproj#L7) mention .NET 10. The
-[MongoDB package](../Data/BE.CQRS.Data.MongoDb/MongoDb.csproj#L7-L18) mentions event header fixes.
+The [shared targets](../Directory.Build.props) specify .NET 11 and C# 15. The
+[package audit](idr/IDR-001-domain-dependency.md) covers the common Domain dependency.
 These changes motivate compatibility checks. They do not establish release priorities.
 
 ## Decisions for the owner

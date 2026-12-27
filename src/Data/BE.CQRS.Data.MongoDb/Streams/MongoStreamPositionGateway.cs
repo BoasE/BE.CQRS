@@ -38,7 +38,7 @@ namespace BE.CQRS.Data.MongoDb.Streams
             }
             catch (Exception err)
             {
-                logger?.LogError("StreamPosition update failed", err);
+                logger?.LogError(err, "Stream position update failed for {StreamName}", streamName);
             }
         }
 

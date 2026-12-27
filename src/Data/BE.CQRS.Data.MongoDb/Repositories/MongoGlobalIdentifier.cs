@@ -9,19 +9,22 @@ namespace BE.CQRS.Data.MongoDb.Repositories
         {
         }
 
-        public async Task<long> Next(string scope)
+        public Task<long> Next(string scope) => Next(scope, null);
+
+        internal async Task<long> Next(string scope, IClientSessionHandle session)
         {
             UpdateDefinition<IdDto> def = Updates.Inc(x => x.Value, 1);
 
             FilterDefinition<IdDto> filter = Filters.Eq(x => x.Scope, scope);
 
-            IdDto response = await Collection
-                .FindOneAndUpdateAsync(filter, def, new FindOneAndUpdateOptions<IdDto, IdDto>
-                {
-                    ReturnDocument = ReturnDocument.After,
-                    IsUpsert = true
-                });
-
+            var options = new FindOneAndUpdateOptions<IdDto, IdDto>
+            {
+                ReturnDocument = ReturnDocument.After,
+                IsUpsert = true
+            };
+            var response = session == null
+                ? await Collection.FindOneAndUpdateAsync(filter, def, options)
+                : await Collection.FindOneAndUpdateAsync(session, filter, def, options);
             return response.Value;
         }
     }

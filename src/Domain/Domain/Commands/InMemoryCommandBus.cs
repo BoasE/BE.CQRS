@@ -1,12 +1,7 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Reactive.Subjects;
-using System.Reflection;
 using System.Threading.Tasks;
 using BE.CQRS.Domain.Configuration;
 using BE.CQRS.Domain.Conventions;
-using BE.CQRS.Domain.DomainObjects;
 using BE.FluentGuard;
 using Microsoft.Extensions.Logging;
 
@@ -14,7 +9,6 @@ namespace BE.CQRS.Domain.Commands
 {
     public sealed class InMemoryCommandBus : CommandBusBase
     {
-        private readonly Subject<ICommand> subject = new Subject<ICommand>();
         private readonly ICommandPipeline handler;
         private readonly ILogger logger;
 
@@ -23,8 +17,6 @@ namespace BE.CQRS.Domain.Commands
             Precondition.For(() => handler).NotNull();
             logger = loggerFactory.CreateLogger<InMemoryCommandBus>();
             this.handler = handler;
-
-            subject.Subscribe(async msg => await HandleCommand(msg));
         }
 
         private async Task<CommandBusResult> HandleCommand(ICommand cmd)
@@ -71,13 +63,9 @@ namespace BE.CQRS.Domain.Commands
             var logger = loggerFactory.CreateLogger<InMemoryCommandBus>();
             logger.LogInformation("Building InMemory CommandBus with convention based pipeline");
 
-            var invoker = new ConventionCommandInvoker(repository, loggerFactory);
-            var handler = new ConventionCommandPipeline(invoker, new DomainObjectLocator(), loggerFactory,
-                configuration.DomainObjectAssemblies);
-
-            var bus = new InMemoryCommandBus(handler, loggerFactory);
-
-            return bus;
+            var pipeline = ConventionCommandPipeline.CreateDefault(repository, loggerFactory,
+                configuration.DomainObjectAssemblies.ToArray());
+            return new InMemoryCommandBus(pipeline, loggerFactory);
         }
     }
 }

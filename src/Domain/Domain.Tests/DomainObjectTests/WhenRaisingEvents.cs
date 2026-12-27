@@ -30,7 +30,7 @@ namespace BE.CQRS.Domain.Tests.DomainObjectTests
         {
             IReadOnlyCollection<IEvent> events = sut.GetUncommittedEvents();
 
-            Assert.Equal(1, events.Count);
+            Assert.Single(events);
         }
 
         private TestDomainObject Execute()

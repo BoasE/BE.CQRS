@@ -1,26 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
-
-    <PropertyGroup>
-        <TargetFramework>netcoreapp3.1</TargetFramework>
-        <LangVersion>8</LangVersion>
-    </PropertyGroup>
-
-    <ItemGroup>
-        <Folder Include="wwwroot\" />
-    </ItemGroup>
-
-    <ItemGroup>
-        <PackageReference Include="BE.CQRS.Data.MongoDb">
-          <Version>0.80.2-alpha</Version>
-        </PackageReference>
-        <PackageReference Include="BE.CQRS.Di.AspCore">
-          <Version>0.80.2-alpha</Version>
-        </PackageReference>
-
-        <PackageReference Include="System.Reactive" Version="3.1.1" />
-    </ItemGroup>
-    <ItemGroup>
-      <ProjectReference Include="..\AspNetCoreSample.Domain\AspNetCoreSample.Domain.csproj" />
-    </ItemGroup>
-
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <LangVersion>15.0</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../src/Data/BE.CQRS.Data.MongoDb/MongoDb.csproj" />
+    <ProjectReference Include="../../../src/Di/AspCoreDi/AspCoreDi.csproj" />
+    <ProjectReference Include="..\AspNetCoreSample.Domain\AspNetCoreSample.Domain.csproj" />
+    <PackageReference Include="MongoDB.Driver" Version="3.14.2" />
+  </ItemGroup>
 </Project>

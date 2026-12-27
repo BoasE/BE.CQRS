@@ -1,14 +1,14 @@
 ﻿using BE.CQRS.Domain;
 using BE.CQRS.Domain.Commands;
 using BE.CQRS.Domain.Events;
-using map = AutoMapper;
+using MappingApi = AutoMapper;
 
 namespace BE.CQRS.Mapping.AutoMapper
 {
     public sealed class AutoObjectMapper : IEventMapper
     {
-        private readonly map.IMapper mapper;
-        public AutoObjectMapper(map.IMapper mapper)
+        private readonly global::AutoMapper.IMapper mapper;
+        public AutoObjectMapper(global::AutoMapper.IMapper mapper)
         {
             this.mapper = mapper;
         }

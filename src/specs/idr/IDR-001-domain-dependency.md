@@ -1,27 +1,25 @@
 ---
-summary: "Maintainers should check which Domain assembly ships with MongoDb."
+summary: "The adapters now share the BE.CQRS core package."
 title: "Domain dependency overlap"
 type: idr
-status: open
+status: resolved
 author: "OpenAI Codex"
 createdDateTime: "2026-12-27T11:47:48Z"
-timestamp: "2026-12-27T11:47:48Z"
+timestamp: "2026-12-27T18:03:38Z"
 ---
 
 # IDR-001 — Domain dependency overlap
 
 ## Finding and evidence
 
-[MongoDb.csproj](../../Data/BE.CQRS.Data.MongoDb/MongoDb.csproj#L26-L29) references the package `BE.CQRS.Domain`
-0.100.0-alpha and the local [Domain project](../../Domain/Domain/Domain.csproj#L3-L8). The latter declares assembly
-`BE.CQRS.Domain` and package `BE.CQRS` 0.100.1-alpha.
+At 7bd16df the MongoDB restore graph and package manifest contained both `BE.CQRS.Domain` 0.100.0-alpha
+and `BE.CQRS` 0.100.1-alpha. The web and mapping adapters also declared both references.
 
-The two declarations predate setup. Consumers need a predictable Domain contract. The project file alone cannot
-establish which assembly resolves or whether packaging fails.
+## Resolution
 
-## Next step
+The adapters now reference the [local Domain project](../../Domain/Domain/Domain.csproj) alone.
+A clean .NET 11 consumer restored the five adapters and transitive `BE.CQRS` 0.110.0-alpha
+from local packages with a fresh cache. It loaded one Domain assembly and resolved an object through both DI adapters.
+No packages were published.
 
-Inspect restore assets and the packaged dependencies in a dedicated build. Confirm which source is intended and test a
-clean consumer before changing either reference. See [ADR-041](../adr/ADR-041-domain-and-gateway-projects.md).
-
-Found during [guidance adoption](../work/ai-migration-plan.md). See the [Daily Log](../daily-logs/2026-12-27.md).
+See [ADR-041](../adr/ADR-041-domain-and-gateway-projects.md) and the [Daily Log](../daily-logs/2026-12-27.md).

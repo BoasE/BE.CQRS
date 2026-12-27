@@ -7,4 +7,4 @@ Dates use `YYYY-MM-DD`. Add each active date once, newest first. Do not import s
 
 ## Dates
 
-- [2026-12-27](specs/daily-logs/2026-12-27.md) — Guidance setup, PRD draft and findings
+- [2026-12-27](specs/daily-logs/2026-12-27.md) — Guidance setup, framework review, .NET 11 migration and interactive guide

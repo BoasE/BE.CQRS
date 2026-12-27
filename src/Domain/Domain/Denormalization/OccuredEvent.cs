@@ -9,6 +9,8 @@ namespace BE.CQRS.Domain.Denormalization
 
         public IEvent Event { get; }
 
+        public bool CompletesCommit { get; init; } = true;
+
         public OccuredEvent(long pos, IEvent @event)
         {
             Pos = pos;

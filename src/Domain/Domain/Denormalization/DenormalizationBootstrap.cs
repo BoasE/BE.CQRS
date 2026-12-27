@@ -19,7 +19,8 @@ namespace BE.CQRS.Domain.Denormalization
         public static IServiceCollection AddImmediateDenormalization(this IServiceCollection services)
         {
             services.AddSingleton<IImmediateConventionDenormalizerPipeline, ImmediateConventionDenormalizerPipeline>();
-            services.AddSingleton<IEventHandler>(x => x.GetRequiredService<IImmediateConventionDenormalizerPipeline>());
+            services.TryAddSingleton<IEventPipeline>(x => x.GetRequiredService<IImmediateConventionDenormalizerPipeline>());
+            services.AddSingleton<IEventHandler>(x => x.GetRequiredService<IEventPipeline>());
             return services;
         }
 

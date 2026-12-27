@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using BE.CQRS.Domain.Events;
 using BE.CQRS.Domain.Events.Handlers;
@@ -16,20 +16,22 @@ namespace BE.CQRS.Domain.States
         public int InvokedMethods { get; private set; }
 
         private static readonly IEventMethodConvetion MethodConvetion = new OnPrefixEventMethodConvetion();
-        private static readonly EventHandlerInvoker Invoker = new EventHandlerInvoker();
 
         private bool breakRequested;
 
-        private readonly IEventHandlerRegistry registry;
+        private static readonly ConditionalWeakTable<Type, EventHandlerRegistry> Registries = new();
+        private readonly EventHandlerRegistry registry;
 
         public bool IsFrozen { get; private set; }
 
         protected StateBase()
         {
-            IsFrozen = false;
-            EventHandlerMethod[] methods = MethodConvetion.ResolveEventMethods(GetType()).ToArray();
-            registry = new EventHandlerRegistry();
-            registry.Add(methods);
+            registry = Registries.GetValue(GetType(), static type =>
+            {
+                var handlers = new EventHandlerRegistry();
+                handlers.Add(MethodConvetion.ResolveEventMethods(type));
+                return handlers;
+            });
         }
 
         public void Execute(IEnumerable<IEvent> source)
@@ -52,8 +54,7 @@ namespace BE.CQRS.Domain.States
                 }
             }
 
-            var duration = TimeSpan.FromTicks(Stopwatch.GetTimestamp() - stamp);
-            this.Duration = duration;
+            Duration = Stopwatch.GetElapsedTime(stamp);
             Freeze();
         }
 
@@ -69,17 +70,14 @@ namespace BE.CQRS.Domain.States
 
         private async Task InvokeMethods(IEvent @event)
         {
-            EventHandlerMethod[] methods = registry.Resolve(@event.GetType());
-
-            bool applied = false;
-            foreach (EventHandlerMethod method in methods)
+            var methods = registry.ResolveMappings(@event.GetType());
+            foreach (var method in methods)
             {
-                applied = true;
-                await Invoker.InvokeAsync(@event, method, this); //Todo get events
+                await method.Invoker.InvokeAsync(this, @event).ConfigureAwait(false);
                 InvokedMethods++;
             }
 
-            if (applied)
+            if (methods.Length > 0)
             {
                 AppliedEvents++;
             }

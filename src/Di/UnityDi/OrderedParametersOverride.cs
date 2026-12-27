@@ -1,29 +1,17 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Reflection;
 using Unity.Resolution;
 
-namespace BE.CQRS.Di.Unity
+namespace BE.CQRS.Di.Unity;
+
+public class OrderedParametersOverride(params object[] parameterValues)
+    : ResolverOverride(null), IEquatable<ParameterInfo>, IResolve
 {
-    public class OrderedParametersOverride : ResolverOverride
-    {
-        private readonly Queue<InjectionParameterValue> parameterValues;
+    private readonly Queue<object> values = new(parameterValues);
 
-        public OrderedParametersOverride(params object[] parameterValues)
-        {
-            this.parameterValues = new Queue<InjectionParameterValue>();
-            foreach (object parameterValue in parameterValues)
-            {
-                this.parameterValues.Enqueue(InjectionParameterValue.ToParameter(parameterValue));
-            }
-        }
+    public bool Equals(ParameterInfo parameter) =>
+        values.TryPeek(out var value) && (value == null || parameter.ParameterType.IsInstanceOfType(value));
 
-        public override IDependencyResolverPolicy GetResolver(IBuilderContext context, Type dependencyType)
-        {
-            if (parameterValues.Count < 1)
-                return null;
-
-            InjectionParameterValue value = parameterValues.Dequeue();
-            return value.GetResolverPolicy(dependencyType);
-        }
-    }
+    public object Resolve<TContext>(ref TContext context) where TContext : IResolveContext => values.Dequeue();
 }

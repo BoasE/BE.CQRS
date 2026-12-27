@@ -4,11 +4,9 @@
     <RootNamespace>BE.CQRS.Di.Unity</RootNamespace>
     <AssemblyName>BE.CQRS.Di.Unity</AssemblyName>
     
-    <TargetFramework>net10.0</TargetFramework>
-    <LangVersion>14.0</LangVersion>
     <PackageId>BE.CQRS.Di.Unity</PackageId>
-    <PackageReleaseNotes>Upgrade to .NET 10</PackageReleaseNotes>
-    <PackageVersion>0.100.0-alpha</PackageVersion>
+    <PackageReleaseNotes>Target .NET 11 and C# 15.</PackageReleaseNotes>
+    <PackageVersion>0.110.0-alpha</PackageVersion>
     <RepositoryUrl>https://github.com/BoasE/BE.CQRS</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
@@ -24,7 +22,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Unity" Version="5.11.10" />
+    <PackageReference Include="Unity" />
   </ItemGroup>
 
   <ItemGroup>

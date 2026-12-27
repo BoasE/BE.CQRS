@@ -14,7 +14,7 @@ namespace BE.CQRS.Domain.Tests.DenormalizerLocatorTests
         {
             Type[] types = ResolveDenormalizers();
 
-            Assert.True(types.Contains(typeof(SampleDenormalizer)));
+            Assert.Contains(typeof(SampleDenormalizer), types);
         }
 
         [Fact]
@@ -22,7 +22,7 @@ namespace BE.CQRS.Domain.Tests.DenormalizerLocatorTests
         {
             Type[] types = ResolveDenormalizers();
 
-            Assert.False(types.Contains(typeof(AbstractNormalizer)));
+            Assert.DoesNotContain(typeof(AbstractNormalizer), types);
         }
 
         [Fact]
@@ -30,7 +30,7 @@ namespace BE.CQRS.Domain.Tests.DenormalizerLocatorTests
         {
             Type[] types = ResolveDenormalizers();
 
-            Assert.False(types.Any(i => i.Name.Equals("InternalDenormalizer")));
+            Assert.DoesNotContain(types, i => i.Name == "InternalDenormalizer");
         }
 
         private Type[] ResolveDenormalizers()

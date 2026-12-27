@@ -1,15 +1,13 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
-        <TargetFramework>net10.0</TargetFramework>
         <PackageId>BE.CQRS.Web.AspCore</PackageId>
         <PackageProjectUrl>https://github.com/BoasE/BE.CQRS</PackageProjectUrl>
-        <PackageReleaseNotes>.net 10</PackageReleaseNotes>
-        <PackageVersion>0.100.0-alpha</PackageVersion>
+        <PackageReleaseNotes>Target .NET 11 and C# 15.</PackageReleaseNotes>
+        <PackageVersion>0.110.0-alpha</PackageVersion>
         <PackageTags>.net,c#,cqrs,eventsourcing,framework</PackageTags>
         <RepositoryUrl>https://github.com/BoasE/BE.CQRS</RepositoryUrl>
         <RepositoryType>git</RepositoryType>
-        <LangVersion>14.0</LangVersion>
         <PackageLicenseExpression>MIT</PackageLicenseExpression>
         <Authors>BoasE</Authors>
         <Company>BoasE</Company>
@@ -19,9 +17,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="Microsoft.AspNetCore.Mvc.Core" Version="2.3.0" />
-        <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.0" />
-        <PackageReference Include="BE.CQRS.Domain" Version="0.100.0-alpha" />
+        <FrameworkReference Include="Microsoft.AspNetCore.App" />
     </ItemGroup>
 
     <ItemGroup>

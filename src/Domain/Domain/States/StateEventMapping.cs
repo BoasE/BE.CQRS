@@ -2,8 +2,6 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
-using BE.CQRS.Domain.Events;
 using BE.CQRS.Domain.Events.Handlers;
 
 namespace BE.CQRS.Domain.States
@@ -30,21 +28,9 @@ namespace BE.CQRS.Domain.States
 
         private ISet<Type> InternalResolve(Type state)
         {
-            var eventType = typeof(IEvent);
-            IEnumerable<EventHandlerMethod> eventMethods = methodConvention.ResolveEventMethods(state);
-
-            HashSet<Type> eventTypes = new HashSet<Type>();
-            foreach (var eventMethod in eventMethods)
-            {
-                var eventParemeters = eventMethod.Method.GetParameters().Where(x => eventType.IsAssignableFrom(x.ParameterType));
-
-                foreach (ParameterInfo eventParameter in eventParemeters)
-                {
-                    eventTypes.Add(eventParameter.ParameterType);
-                }
-            }
-
-            return eventTypes;
+            return methodConvention.ResolveEventMethods(state)
+                .Select(method => method.EventTypeInfo.AsType())
+                .ToHashSet();
         }
     }
 }

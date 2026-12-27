@@ -24,8 +24,7 @@ namespace BE.CQRS.Domain
 
         private readonly EventsourceDIContext diContext;
 
-        private readonly IImmediateConventionDenormalizerPipeline
-            denormalizerPipeline; //=> Extract to "IImmediateDenormalizer!
+        private readonly IImmediateConventionDenormalizerPipeline denormalizerPipeline;
 
         private readonly IStateEventMapping eventMapping;
 
@@ -92,11 +91,10 @@ namespace BE.CQRS.Domain
 
             int count = domainObject.GetUncommittedEvents().Count;
             logger.LogTrace("Saving \"{type}\" with {count} events...", type, count);
-            Stopwatch watch = Stopwatch.StartNew();
+            var start = Stopwatch.GetTimestamp();
 
             bool check = domainObject.CheckVersionOnSave && !preventVersionCheck;
             AppendResult result = await SaveUncomittedEventsAsync(domainObject, check);
-            watch.Stop();
 
             if (string.IsNullOrWhiteSpace(result.CommitId) || result.HadWrongVersion)
             {
@@ -106,24 +104,19 @@ namespace BE.CQRS.Domain
             }
             else
             {
-                var ms = watch.ElapsedMilliseconds;
+                var ms = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
                 logger.LogTrace("Saved {count} events for \"{type}\" in {ms}ms", count, type,
                     ms);
 
-                //especially for direct denormalizer its important to continue on the state that wasreally  persisted.
-                //e.g. in case of persistance errors. otherweise we don't have a real projection of persisted events /auditlog
+                // Project the stored representation, including provider-assigned headers.
                 List<IEvent> persistedEvents = await ByAppendResult(result);
 
-                if (!result.HadWrongVersion)
-                    foreach (IEvent @event in persistedEvents)
-                    {
-                        configuration.PostSavePipeline?.Invoke(@event);
-
-                        if (denormalizerPipeline != null)
-                        {
-                            await denormalizerPipeline.HandleAsync(@event);
-                        }
-                    }
+                foreach (var persisted in persistedEvents)
+                {
+                    configuration.PostSavePipeline?.Invoke(persisted);
+                    if (denormalizerPipeline != null)
+                        await denormalizerPipeline.HandleAsync(persisted);
+                }
 
                 domainObject.CommitChanges(result.CurrentVersion);
             }
@@ -176,69 +169,38 @@ namespace BE.CQRS.Domain
             return Get<T>(id, version, CancellationToken.None);
         }
 
-        public async Task<T> Get<T>(string id, ISet<Type> eventTypes, CancellationToken token)
-            where T : class, IDomainObject
-        {
-            Type type = typeof(T);
-            string streamName = ResolveStreamName(id, type);
-            logger.LogTrace("Reading events for type \"{type}\"-{id} ...", type, id);
+        public Task<T> Get<T>(string id, ISet<Type> eventTypes, CancellationToken token)
+            where T : class, IDomainObject => LoadAsync<T>(id, null, eventTypes, token);
 
-            var instance = diContext.DomainObjectActivator.Resolve<T>(id);
+        public Task<T> Get<T>(string id, CancellationToken token) where T : class, IDomainObject =>
+            LoadAsync<T>(id, null, null, token);
 
-            IAsyncEnumerable<IEvent> events = ReadEvents(streamName, token);
-            await instance.ApplyEvents(events, eventTypes);
-            ApplyConfigToDomainObject(instance);
+        public Task<T> Get<T>(string id, long version, CancellationToken token) where T : class, IDomainObject =>
+            LoadAsync<T>(id, version, null, token);
 
-            return instance;
-        }
-
-        public async Task<T> Get<T>(string id, CancellationToken token) where T : class, IDomainObject
-        {
-            Type type = typeof(T);
-            string streamName = ResolveStreamName(id, type);
-            logger.LogTrace("Reading events for type \"{type}\"-{id} ...", type, id);
-
-            var instance = diContext.DomainObjectActivator.Resolve<T>(id);
-
-            IAsyncEnumerable<IEvent> events = ReadEvents(streamName, token);
-            await instance.ApplyEvents(events);
-
-            ApplyConfigToDomainObject(instance);
-            return instance;
-        }
-
-
-        public async Task<T> Get<T>(string id, long version, CancellationToken token) where T : class, IDomainObject
-        {
-            Type type = typeof(T);
-            string streamName = ResolveStreamName(id, type);
-            logger.LogTrace("Reading events for type \"{type}\"-{id} ...", type, id);
-
-            var instance = diContext.DomainObjectActivator.Resolve<T>(id);
-
-            IAsyncEnumerable<IEvent> events = ReadEvents(streamName, version, token);
-            await instance.ApplyEvents(events);
-
-            ApplyConfigToDomainObject(instance);
-            return instance;
-        }
+        private Task<T> LoadAsync<T>(string id, long? version, ISet<Type> eventTypes, CancellationToken token)
+            where T : class, IDomainObject =>
+            RehydrateAsync(diContext.DomainObjectActivator.Resolve<T>(id), typeof(T), id, version, eventTypes, token);
 
         public Task<IDomainObject> Get(string id, Type domainObjectType)
         {
             return Get(id, domainObjectType, CancellationToken.None);
         }
 
-        public async Task<IDomainObject> Get(string id, Type domainObjectType, CancellationToken token)
+        public Task<IDomainObject> Get(string id, Type domainObjectType, CancellationToken token) =>
+            RehydrateAsync(diContext.DomainObjectActivator.Resolve(domainObjectType, id), domainObjectType,
+                id, null, null, token);
+
+        private async Task<T> RehydrateAsync<T>(T instance, Type type, string id, long? version,
+            ISet<Type> eventTypes, CancellationToken token) where T : class, IDomainObject
         {
-            string streamName = ResolveStreamName(id, domainObjectType);
-
-            IDomainObject instance = diContext.DomainObjectActivator.Resolve(domainObjectType, id);
-
-            IAsyncEnumerable<IEvent> events = ReadEvents(streamName, token);
-
-            await instance.ApplyEvents(events);
+            var stream = ResolveStreamName(id, type);
+            logger.LogTrace("Reading events for {Type} {Id}", type, id);
+            var events = version.HasValue
+                ? ReadEvents(stream, version.Value, token)
+                : ReadEvents(stream, token);
+            await instance.ApplyEvents(events, eventTypes);
             ApplyConfigToDomainObject(instance);
-
             return instance;
         }
 
@@ -257,7 +219,7 @@ namespace BE.CQRS.Domain
             var entity = await Get<T>(id);
             var events = entity.GetCommittedEvents();
 
-            List<DescribedEvent> result = new List<DescribedEvent>();
+            var result = new List<DescribedEvent>(events.Count);
             foreach (var entry in events)
             {
                 var item = DescribeEvent(entry);
@@ -308,7 +270,9 @@ namespace BE.CQRS.Domain
 
         public virtual IDomainObject New(Type domainObjectType, string id)
         {
-            return diContext.DomainObjectActivator.Resolve(domainObjectType, id);
+            var instance = diContext.DomainObjectActivator.Resolve(domainObjectType, id);
+            ApplyConfigToDomainObject(instance);
+            return instance;
         }
 
         private void ApplyConfigToDomainObject<T>(T instance) where T : class, IDomainObject

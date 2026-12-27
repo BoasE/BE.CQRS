@@ -24,7 +24,7 @@ namespace BE.CQRS.Domain.Tests.EventHeaderTests
             EventHeader sut = GetSut();
             string id = sut.AggregateId;
 
-            Assert.Equal(id, expectedId);
+            Assert.Equal(expectedId, id);
         }
 
         [Fact]
@@ -33,7 +33,7 @@ namespace BE.CQRS.Domain.Tests.EventHeaderTests
             EventHeader sut = GetSut();
             Type type = sut.ResolveEventType();
 
-            Assert.Equal(type, typeof(SampleEvent));
+            Assert.Equal(typeof(SampleEvent), type);
         }
 
         [Fact]
@@ -77,142 +77,53 @@ namespace BE.CQRS.Domain.Tests.EventHeaderTests
         }
 
         [Fact]
-        public void ItCanSetAndGetString()
+        public void StringRoundTrip() => CheckRoundTrip("München", (h, v) => h.Set("key", v), h => h.GetString("key"));
+
+        [Fact]
+        public void IntegerRoundTrip() => CheckRoundTrip(123, (h, v) => h.Set("key", v), h => h.GetInteger("key"));
+
+        [Fact]
+        public void RealRoundTrip() => CheckRoundTrip(12.5f, (h, v) => h.Set("key", v), h => h.GetReal("key"));
+
+        [Fact]
+        public void DateRoundTrip() => CheckRoundTrip(new DateTime(2026, 1, 5, 12, 0, 0, DateTimeKind.Local),
+            (h, v) => h.Set("key", v), h => h.GetDateTime("key"));
+
+        [Fact]
+        public void DurationRoundTrip() => CheckRoundTrip(TimeSpan.FromHours(2),
+            (h, v) => h.Set("key", v), h => h.GetTimeSpan("key"));
+
+        [Fact]
+        public void LongRoundTrip() => CheckRoundTrip(123L, (h, v) => h.Set("key", v), h => h.GetLong("key"));
+
+        [Fact]
+        public void OffsetRoundTrip() => CheckRoundTrip(DateTimeOffset.UnixEpoch,
+            (h, v) => h.Set("key", v), h => h.GetDateTimeOffset("key"));
+
+        private void CheckRoundTrip<T>(T expected, Action<EventHeader, T> write, Func<EventHeader, T> read)
         {
-            EventHeader sut = GetSut();
+            var header = GetSut();
+            write(header, expected);
+            Assert.Equal(expected, read(header));
+        }
 
-            var expected = "sdmnfö2342ütäerfd";
-            sut.Set("foo", expected);
-
-            string result = sut.GetString("foo");
-            Assert.Equal(expected, result);
+        [Theory]
+        [InlineData(213L, typeof(long))]
+        [InlineData("213", typeof(string))]
+        [InlineData(null, typeof(string))]
+        public void ReadByType(object expected, Type type)
+        {
+            var header = GetSut();
+            header.Set("key", expected?.ToString());
+            Assert.Equal(expected, header.Get("key", type));
         }
 
         [Fact]
-        public void ItCanSetAndGetInt()
+        public void GuidByType()
         {
-            EventHeader sut = GetSut();
-
-            var expected = 123;
-            sut.Set("foo", expected);
-
-            int result = sut.GetInteger("foo");
-            Assert.Equal(expected, result);
-        }
-
-        [Fact]
-        public void ItCanSetAndGetFloat()
-        {
-            EventHeader sut = GetSut();
-
-            var expected = 123f;
-            sut.Set("foo", expected);
-
-            float result = sut.GetReal("foo");
-            Assert.Equal(expected, result);
-        }
-
-        [Fact]
-        public void ItCanSetAndGetDateTime()
-        {
-            DateTime expected = DateTime.Now;
-
-            EventHeader sut = GetSut();
-            sut.Set("foo", expected);
-
-            DateTime result = sut.GetDateTime("foo");
-
-            Assert.Equal(expected, result);
-        }
-
-        [Fact]
-        public void ItCanSetAndGetTimespan()
-        {
-            TimeSpan expected = TimeSpan.FromHours(2);
-
-            EventHeader sut = GetSut();
-            sut.Set("foo", expected);
-
-            TimeSpan result = sut.GetTimeSpan("foo");
-
-            Assert.Equal(expected, result);
-        }
-
-        [Fact]
-        public void ItCanSetAndGetlongs()
-        {
-            long expected = 123;
-            EventHeader sut = GetSut();
-            sut.Set("foo", expected);
-
-            long result = sut.GetLong("foo");
-
-            Assert.Equal(expected, result);
-        }
-
-        [Fact]
-        public void ItCanSetAndGetDateTimeOffset()
-        {
-            DateTimeOffset expected = DateTimeOffset.Now;
-
-            EventHeader sut = GetSut();
-            sut.Set("foo", expected);
-
-            DateTimeOffset result = sut.GetDateTimeOffset("foo");
-
-            Assert.Equal(expected, result);
-        }
-
-        [Fact]
-        public void GetByGenericType()
-        {
-            long expected = 213;
-
-            EventHeader sut = GetSut();
-            sut.Set("foo", expected);
-
-            var result = (long)sut.Get("foo", expected.GetType());
-
-            Assert.Equal(expected, result);
-        }
-
-        [Fact]
-        public void GetStringByType()
-        {
-            var expected = "213";
-
-            EventHeader sut = GetSut();
-            sut.Set("foo", expected);
-
-            var result = (string)sut.Get("foo", expected.GetType());
-
-            Assert.Equal(expected, result);
-        }
-
-        [Fact]
-        public void GetGuidByType()
-        {
-            Guid expected = Guid.CreateVersion7();
-
-            EventHeader sut = GetSut();
-            sut.Set("foo", expected);
-
-            var result = (Guid)sut.Get("foo", expected.GetType());
-
-            Assert.Equal(expected, result);
-        }
-
-        [Fact]
-        public void GetNullByType()
-        {
-            string expected = null;
-
-            EventHeader sut = GetSut();
-            sut.Set("foo", expected);
-
-            var result = sut.Get("foo", typeof(string)) as string;
-
-            Assert.Equal(expected, result);
+            var header = GetSut();
+            header.Set("key", Guid.Empty);
+            Assert.Equal(Guid.Empty, header.Get("key", typeof(Guid)));
         }
 
         [Fact]

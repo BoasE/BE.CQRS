@@ -41,7 +41,7 @@ namespace BE.CQRS.Domain.Tests.DomainObjectTests
         [Fact]
         public void ItHasNoPendingEvents()
         {
-            Assert.Equal(0, sut.GetUncommittedEvents().Count);
+            Assert.Empty(sut.GetUncommittedEvents());
         }
 
         protected TestDomainObject GetSut()

@@ -2,6 +2,7 @@ Contributors can find BE.CQRS goals, decisions and open issues here.
 
 # BE.CQRS specifications
 
+Explore the [interactive framework guide](guides/cqrs.html) for code paths, measurements and proposed improvements.
 Read the [product draft](PRD.md) for goals and priorities. Follow the [soul](soul.project.md) for task-specific
 guidance.
 See the [record guide](guides/records.html) to choose the right owner.

@@ -4,7 +4,7 @@ using BE.CQRS.Domain;
 using BE.CQRS.Domain.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Practices.Unity;
+using Unity;
 
 namespace BE.CQRS.Di.AspCore
 {

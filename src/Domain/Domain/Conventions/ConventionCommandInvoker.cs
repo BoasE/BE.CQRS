@@ -33,105 +33,44 @@ namespace BE.CQRS.Domain.Conventions
             Precondition.For(cmd, nameof(cmd)).IsValidCommand();
             if (commandMapping == null) throw new ArgumentNullException(nameof(commandMapping));
 
-            var mappingList = commandMapping as IList<CommandMethodMapping> ?? new List<CommandMethodMapping>(commandMapping);
+            var methods = commandMapping as IList<CommandMethodMapping> ?? new List<CommandMethodMapping>(commandMapping);
+            if (methods.Count == 0)
+                return;
 
-            logger.LogTrace("Invoking Command \"{type}\" for \"{domainObjectType}\"", cmd.GetType(), domainObjectType);
-            var currentTry = 0;
-            AppendResult result = AppendResult.NoUpdate;
-            while (currentTry < retryCount)
+            var kind = methods[0].Kind;
+            for (var i = 1; i < methods.Count; i++)
             {
-                if (currentTry > 0)
-                {
-                    logger.LogTrace("Retrying Command \"{type}\" for \"{domainObjectType}\"...", cmd.GetType(), domainObjectType);
-                }
-
-                result = await InvokeAndSaveInternalAsync(domainObjectType, cmd, mappingList);
-
-                if (result.HadWrongVersion)
-                {
-                    currentTry++;
-                }
-                else
-                {
-                    break;
-                }
+                if (methods[i].Kind != kind)
+                    throw new NotSupportedException("A command must use one mapping kind per domain object.");
             }
 
-            if (currentTry >= retryCount)
+            var preventVersionCheck = kind is CommandMethodMappingKind.Create or CommandMethodMappingKind.UpdateWithoutHistory;
+            for (var attempt = 1; ; attempt++)
             {
-                var msg =
-                    $"Saving \"{domainObjectType.Name}\" with id \"{cmd.DomainObjectId}\" failed due to version conflicts";
-                logger.LogWarning(msg);
-                throw new VersionConflictException(domainObjectType.Name, cmd.DomainObjectId, result.CurrentVersion);
-            }
-        }
+                var instance = await InvokeAsync(domainObjectType, cmd, kind, methods);
+                AppendResult result = await repository.SaveAsync((dynamic)instance, preventVersionCheck);
+                if (!result.HadWrongVersion)
+                    return;
 
-        private async Task<AppendResult> InvokeAndSaveInternalAsync(Type domainObjectType, ICommand cmd,
-            IEnumerable<CommandMethodMapping> commands)
-        {
-            var list = commands as IList<CommandMethodMapping> ?? new List<CommandMethodMapping>(commands);
-
-            bool hasFirst = false;
-            CommandMethodMappingKind firstKind = default;
-            for (int i = 0; i < list.Count; i++)
-            {
-                var c = list[i];
-                if (!hasFirst)
+                if (attempt == retryCount)
                 {
-                    hasFirst = true;
-                    firstKind = c.Kind;
-                }
-                else if (c.Kind != firstKind)
-                {
-                    throw new NotSupportedException(
-                        "Command can only be bound to single kind (update or create) per aggregate");
+                    logger.LogWarning("Version conflict after {Attempts} attempts for {Type} {Id}",
+                        attempt, domainObjectType, cmd.DomainObjectId);
+                    throw new VersionConflictException(domainObjectType.Name, cmd.DomainObjectId, result.CurrentVersion);
                 }
             }
-
-            if (!hasFirst)
-            {
-                return AppendResult.NoUpdate;
-            }
-
-            bool preventVersionCheck = firstKind == CommandMethodMappingKind.UpdateWithoutHistory ||
-                                       firstKind == CommandMethodMappingKind.Create;
-
-            IDomainObject obj = await InvokeAsync(domainObjectType, cmd, firstKind, list);
-            return await repository.SaveAsync((dynamic)obj, preventVersionCheck);
         }
 
         public async Task<IDomainObject> InvokeAsync(Type domainObjectType, ICommand cmd, CommandMethodMappingKind kind,
             IEnumerable<CommandMethodMapping> methodMappings)
         {
-            IDomainObject domainObject;
-
-            if (kind == CommandMethodMappingKind.Create)
-            {
-                domainObject = repository.New(domainObjectType, cmd.DomainObjectId);
-            }
-            else
-            {
-                if (kind == CommandMethodMappingKind.UpdateWithoutHistory)
-                {
-                    logger.LogTrace("Creating new \"{domainObjectType}\" with id {domainObjectId}", domainObjectType,
-                        cmd.DomainObjectId);
-                    domainObject = repository.New(domainObjectType, cmd.DomainObjectId);
-                }
-                else
-                {
-                    logger.LogTrace("Getting existing \"{domainObjectType}\" with id {domainObjectId}",
-                        domainObjectType, cmd.DomainObjectId);
-                    domainObject = await repository.Get(cmd.DomainObjectId, domainObjectType);
-                }
-            }
+            var domainObject = kind is CommandMethodMappingKind.Create or CommandMethodMappingKind.UpdateWithoutHistory
+                ? repository.New(domainObjectType, cmd.DomainObjectId)
+                : await repository.Get(cmd.DomainObjectId, domainObjectType);
 
             var list = methodMappings as IList<CommandMethodMapping> ?? new List<CommandMethodMapping>(methodMappings);
 
-            var methodsList = new List<System.Reflection.MethodInfo>(list.Count);
-            for (int i = 0; i < list.Count; i++)
-                methodsList.Add(list[i].Method);
-
-            if (policyValidator.CheckPolicies(domainObject, cmd, methodsList))
+            if (policyValidator.CheckPolicies(domainObject, cmd, list))
             {
                 logger.LogTrace("Applying command on \"{domainObjectType}\" with id {domainObjectId}", domainObjectType,
                     cmd.DomainObjectId);
@@ -151,21 +90,7 @@ namespace BE.CQRS.Domain.Conventions
         {
             for (int i = 0; i < group.Count; i++)
             {
-                var mapping = group[i];
-                if (mapping.Awaitable && mapping.AsyncInvoker != null)
-                {
-                    await mapping.AsyncInvoker(domainObject, cmd);
-                }
-                else if (mapping.SyncInvoker != null)
-                {
-                    mapping.SyncInvoker(domainObject, cmd);
-                }
-                else
-                {
-                    var task = mapping.Method.Invoke(domainObject, new object[] {cmd}) as Task;
-                    if (mapping.Awaitable && task != null)
-                        await task;
-                }
+                await group[i].Invoker.InvokeAsync(domainObject, cmd);
             }
         }
     }
