@@ -5,14 +5,16 @@
     <AssemblyName>BE.CQRS.Di.Unity</AssemblyName>
     
     <PackageId>BE.CQRS.Di.Unity</PackageId>
-    <PackageReleaseNotes>Target .NET 11 and C# 15.</PackageReleaseNotes>
-    <PackageVersion>0.110.0-alpha</PackageVersion>
+    <PackageProjectUrl>https://github.com/BoasE/BE.CQRS</PackageProjectUrl>
+    <PackageReleaseNotes>Aligns the Unity adapter with BE.CQRS 0.110.1-alpha and documents its domain object and state activation support.</PackageReleaseNotes>
+    <PackageVersion>0.110.1-alpha</PackageVersion>
     <RepositoryUrl>https://github.com/BoasE/BE.CQRS</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
+    <PackageTags>cqrs event-sourcing dependency-injection unity-container</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <Authors>BoasE</Authors>
     <Company>BoasE</Company>
-    <Description>Unity container integration for BE.CQRS.</Description>
+    <Description>Unity Container integration for activating BE.CQRS domain objects and states.</Description>
     <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
   </PropertyGroup>

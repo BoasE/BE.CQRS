@@ -4,16 +4,15 @@
     <AssemblyName>BE.CQRS.Domain</AssemblyName> 
     <PackageId>BE.CQRS</PackageId>
     <PackageProjectUrl>https://github.com/BoasE/BE.CQRS</PackageProjectUrl>
-    <PackageReleaseNotes>Target .NET 11 and C# 15.</PackageReleaseNotes>
-    <PackageVersion>0.110.0-alpha</PackageVersion>
-    <!-- Lizenz: bitte bestätigen, falls nicht MIT -->
+    <PackageReleaseNotes>Clarifies the .NET 11 package metadata for command and event pipelines, state replay and projection handling.</PackageReleaseNotes>
+    <PackageVersion>0.110.1-alpha</PackageVersion>
+    <PackageTags>cqrs event-sourcing domain-objects projections</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <PackageTags>.net,c#,cqrs,eventsourcing,framework</PackageTags>
     <RepositoryUrl>https://github.com/BoasE/BE.CQRS</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <Authors>BoasE</Authors>
     <Company>BoasE</Company>
-    <Description>Making sure Assembly arent bound twice for domainobjects.</Description>
+    <Description>Extensible CQRS and event sourcing for .NET. Dispatch commands, rebuild domain state from events and project read models.</Description>
     <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
   </PropertyGroup>

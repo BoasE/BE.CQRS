@@ -3,15 +3,15 @@
     <PropertyGroup>
         <PackageId>BE.CQRS.Web.AspCore</PackageId>
         <PackageProjectUrl>https://github.com/BoasE/BE.CQRS</PackageProjectUrl>
-        <PackageReleaseNotes>Target .NET 11 and C# 15.</PackageReleaseNotes>
-        <PackageVersion>0.110.0-alpha</PackageVersion>
-        <PackageTags>.net,c#,cqrs,eventsourcing,framework</PackageTags>
+        <PackageReleaseNotes>Aligns the web adapter with BE.CQRS 0.110.1-alpha and documents its ASP.NET Core integration.</PackageReleaseNotes>
+        <PackageVersion>0.110.1-alpha</PackageVersion>
         <RepositoryUrl>https://github.com/BoasE/BE.CQRS</RepositoryUrl>
         <RepositoryType>git</RepositoryType>
+        <PackageTags>cqrs event-sourcing aspnetcore webapi projections</PackageTags>
         <PackageLicenseExpression>MIT</PackageLicenseExpression>
         <Authors>BoasE</Authors>
         <Company>BoasE</Company>
-        <Description>ASP.NET Core adapters for BE.CQRS web APIs and controllers.</Description>
+        <Description>ASP.NET Core controllers, command result handling and background projection services for BE.CQRS.</Description>
         <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
         <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
     </PropertyGroup>

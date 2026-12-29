@@ -3,12 +3,15 @@
   <PropertyGroup>
     <PackageId>BE.CQRS.Mapping</PackageId>
     <PackageProjectUrl>https://github.com/BoasE/BE.CQRS</PackageProjectUrl>
-    <PackageReleaseNotes>Target .NET 11 and C# 15.</PackageReleaseNotes>
-    <PackageVersion>0.110.0-alpha</PackageVersion>
+    <PackageReleaseNotes>Aligns the mapping adapter with BE.CQRS 0.110.1-alpha and clarifies its command and event mapping support.</PackageReleaseNotes>
+    <PackageVersion>0.110.1-alpha</PackageVersion>
+    <RepositoryUrl>https://github.com/BoasE/BE.CQRS</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageTags>cqrs event-sourcing automapper mapping</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <Authors>BoasE</Authors>
     <Company>BoasE</Company>
-    <Description>AutoMapper integration for BE.CQRS projections and DTO mapping.</Description>
+    <Description>AutoMapper integration for mapping application objects to BE.CQRS commands and events.</Description>
     <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
   </PropertyGroup>
